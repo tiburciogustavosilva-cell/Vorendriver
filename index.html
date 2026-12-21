@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Financeiro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Aviso de configuração -->
+  <section id="config-warning" class="screen hidden">
+    <div class="auth-card">
+      <h1>⚙️ Falta configurar</h1>
+      <p>Abra o arquivo <code>config.js</code> e preencha a <strong>URL</strong> e a <strong>chave anon</strong> do seu projeto Supabase.</p>
+      <p class="muted small">Veja o passo a passo no arquivo <code>README.md</code>.</p>
+    </div>
+  </section>
+
+  <!-- Login / cadastro -->
+  <section id="auth-screen" class="screen hidden">
+    <div class="auth-card">
+      <h1>💰 Controle Financeiro</h1>
+      <p class="muted" id="auth-subtitle">Entre para acessar seus gastos</p>
+      <form id="auth-form" class="form">
+        <label>E-mail
+          <input type="email" id="auth-email" required autocomplete="email" />
+        </label>
+        <label>Senha
+          <input type="password" id="auth-password" required minlength="6" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn primary block" id="auth-submit">Entrar</button>
+      </form>
+      <p class="muted small center">
+        <span id="auth-toggle-text">Não tem conta?</span>
+        <a href="#" id="auth-toggle">Criar conta</a>
+      </p>
+      <p id="auth-msg" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- Aplicação -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand">💰 Controle Financeiro</div>
+      <div class="month-nav">
+        <button class="icon-btn" id="prev-month" title="Mês anterior">‹</button>
+        <span id="month-label"></span>
+        <button class="icon-btn" id="next-month" title="Próximo mês">›</button>
+      </div>
+      <div class="user">
+        <span id="user-email" class="muted small"></span>
+        <button class="btn ghost" id="logout">Sair</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="cards">
+        <div class="card">
+          <span class="label">Ganhos do mês</span>
+          <strong id="sum-income" class="positive">R$ 0,00</strong>
+          <span class="hint" id="sum-income-hint"></span>
+        </div>
+        <div class="card">
+          <span class="label">Gastos fixos</span>
+          <strong id="sum-fixed">R$ 0,00</strong>
+          <span class="hint" id="sum-fixed-hint"></span>
+        </div>
+        <div class="card">
+          <span class="label">Gastos do dia a dia</span>
+          <strong id="sum-daily">R$ 0,00</strong>
+          <span class="hint" id="sum-daily-hint"></span>
+        </div>
+        <div class="card">
+          <span class="label">Total de gastos</span>
+          <strong id="sum-total" class="negative">R$ 0,00</strong>
+          <span class="hint">fixos + dia a dia</span>
+        </div>
+        <div class="card highlight" id="balance-card">
+          <span class="label">Saldo do mês</span>
+          <strong id="sum-balance">R$ 0,00</strong>
+          <span class="hint">ganhos − gastos</span>
+        </div>
+        <div class="card">
+          <span class="label" id="sum-today-label">Hoje</span>
+          <strong id="sum-today">R$ 0,00</strong>
+          <span class="hint" id="sum-today-hint"></span>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <div class="tabs">
+            <button class="tab active" data-tab="uber">🚗 Uber</button>
+            <button class="tab" data-tab="daily">Gastos do dia</button>
+            <button class="tab" data-tab="fixed">Gastos fixos</button>
+            <button class="tab" data-tab="income">Ganhos</button>
+            <button class="tab" data-tab="fixed-income">Ganhos fixos</button>
+            <button class="tab" data-tab="reports">📊 Relatórios</button>
+          </div>
+
+          <!-- Relatórios -->
+          <div id="tab-reports" class="tab-content hidden">
+            <div id="reports"></div>
+          </div>
+
+          <!-- Uber: meta diária -->
+          <div id="tab-uber" class="tab-content">
+            <div id="uber-goal"></div>
+
+            <form id="uber-form" class="form">
+              <h3 class="form-title">Registrar dia na Uber</h3>
+              <div class="row">
+                <label>Data
+                  <input id="uber-date" type="date" required />
+                </label>
+                <label>Faturamento bruto (R$)
+                  <input id="uber-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
+                </label>
+                <label>Combustível (R$)
+                  <input id="uber-fuel" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Opcional" />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn primary" id="uber-submit">Registrar dia</button>
+              </div>
+              <p class="muted small">O faturamento entra em "Ganhos" (descrição Uber) e o combustível em "Gastos do dia" (categoria Combustível).</p>
+            </form>
+
+            <details class="uber-settings">
+              <summary>Sua referência (só para comparação)</summary>
+              <div class="row">
+                <label>Faturamento médio por dia (R$)
+                  <input id="ref-revenue" type="number" step="1" min="0" inputmode="decimal" />
+                </label>
+                <label>Gasolina média por dia (R$)
+                  <input id="ref-fuel" type="number" step="1" min="0" inputmode="decimal" />
+                </label>
+              </div>
+              <p class="muted small">Os dados lançados sempre têm prioridade. A gasolina de referência só é usada se ainda não houver combustível lançado no mês.</p>
+            </details>
+          </div>
+
+          <!-- Gastos do dia -->
+          <div id="tab-daily" class="tab-content hidden">
+            <form id="daily-form" class="form">
+              <input type="hidden" id="daily-id" />
+              <div class="row">
+                <label class="grow">Descrição
+                  <input id="daily-desc" required maxlength="120" placeholder="Ex: Almoço, gasolina..." />
+                </label>
+                <label>Valor (R$)
+                  <input id="daily-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
+                </label>
+              </div>
+              <div class="row">
+                <label class="grow">Categoria
+                  <select id="daily-category"></select>
+                </label>
+                <label>Data
+                  <input id="daily-date" type="date" required />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn ghost hidden" id="daily-cancel">Cancelar</button>
+                <button type="submit" class="btn primary" id="daily-submit">Adicionar gasto</button>
+              </div>
+            </form>
+            <div id="daily-list" class="list"></div>
+          </div>
+
+          <!-- Gastos fixos -->
+          <div id="tab-fixed" class="tab-content hidden">
+            <form id="fixed-form" class="form">
+              <input type="hidden" id="fixed-id" />
+              <div class="row">
+                <label class="grow">Descrição
+                  <input id="fixed-desc" required maxlength="120" placeholder="Ex: Aluguel, internet..." />
+                </label>
+                <label>Valor (R$)
+                  <input id="fixed-amount" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="0,00" />
+                </label>
+              </div>
+              <div class="row">
+                <label class="grow">Categoria
+                  <select id="fixed-category"></select>
+                </label>
+                <label>Dia do vencimento
+                  <input id="fixed-due" type="number" min="1" max="31" placeholder="Opcional" />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn ghost hidden" id="fixed-cancel">Cancelar</button>
+                <button type="submit" class="btn primary" id="fixed-submit">Adicionar gasto fixo</button>
+              </div>
+            </form>
+            <p class="muted small">Gastos fixos ativos entram no total de todos os meses. Desative um gasto para ele parar de contar.</p>
+            <div id="fixed-list" class="list"></div>
+          </div>
+
+          <!-- Ganhos -->
+          <div id="tab-income" class="tab-content hidden">
+            <form id="income-form" class="form">
+              <input type="hidden" id="income-id" />
+              <div class="row">
+                <label class="grow">Descrição
+                  <input id="income-desc" required maxlength="120" placeholder="Ex: Salário, freela..." />
+                </label>
+                <label>Valor (R$)
+                  <input id="income-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00" />
+                </label>
+              </div>
+              <div class="row">
+                <label class="grow">Categoria
+                  <select id="income-category"></select>
+                </label>
+                <label>Data
+                  <input id="income-date" type="date" required />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn ghost hidden" id="income-cancel">Cancelar</button>
+                <button type="submit" class="btn primary" id="income-submit">Adicionar ganho</button>
+              </div>
+            </form>
+            <div id="income-list" class="list"></div>
+          </div>
+
+          <!-- Ganhos fixos -->
+          <div id="tab-fixed-income" class="tab-content hidden">
+            <form id="fincome-form" class="form">
+              <input type="hidden" id="fincome-id" />
+              <div class="row">
+                <label class="grow">Descrição
+                  <input id="fincome-desc" required maxlength="120" placeholder="Ex: Salário, aluguel recebido..." />
+                </label>
+                <label>Valor (R$)
+                  <input id="fincome-amount" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="0,00" />
+                </label>
+              </div>
+              <div class="row">
+                <label class="grow">Categoria
+                  <select id="fincome-category"></select>
+                </label>
+                <label>Dia do recebimento
+                  <input id="fincome-day" type="number" min="1" max="31" placeholder="Opcional" />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn ghost hidden" id="fincome-cancel">Cancelar</button>
+                <button type="submit" class="btn primary" id="fincome-submit">Adicionar ganho fixo</button>
+              </div>
+            </form>
+            <p class="muted small">Ganhos fixos ativos entram nos ganhos de todos os meses. Desative um ganho para ele parar de contar.</p>
+            <div id="fincome-list" class="list"></div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <h2>Por categoria</h2>
+          <p class="muted small" id="category-subtitle"></p>
+          <div id="category-chart"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="chart-tip" class="chart-tip"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
