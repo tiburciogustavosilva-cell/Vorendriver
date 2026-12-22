@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { fmt, parseISODate, toISODate } from '../lib/format.js';
 import { addDays, maintenanceRatePerKm, monthDriverStats, WEEKDAYS } from '../lib/driver.js';
-import { computeCarState } from '../lib/carState.js';
 import { useData } from '../data/DataProvider.jsx';
+import { useCar } from '../data/useCar.js';
 import { useWords } from '../hooks/useAuth.jsx';
 import { useNav } from '../nav/router.jsx';
 import Icon, { IconTile } from '../nav/Icon.jsx';
@@ -72,7 +72,7 @@ function GoalExplain({ g, settings }) {
 }
 
 /** Barra da meta desenhada como a estrada do logo, com uma placa na meta mínima. */
-function GoalRoad({ value, meta, min }) {
+export function GoalRoad({ value, meta, min }) {
   const pct = meta > 0 ? Math.min(100, (value / meta) * 100) : 100;
   const minPct = meta > 0 ? Math.min(100, (min / meta) * 100) : 100;
   return (
@@ -100,7 +100,7 @@ function GoalCard({ g, car, settings, todayLog, openSheet }) {
   return (
     <section className="tile hero" aria-labelledby="meta-hoje">
       <figure className="hero-figure">
-        <div className="hero-scene">
+        <div className="hero-scene" data-tour="veiculo">
           <Vehicle state={car.state} color={settings.car_color} accessory={settings.car_accessory} moto={w.vehicle === 'moto'} />
         </div>
         <figcaption className="hero-mood">
@@ -117,12 +117,12 @@ function GoalCard({ g, car, settings, todayLog, openSheet }) {
         {car.state !== 'medium' && car.sub && !g.todayOff && <p className="hero-note">{car.sub}</p>}
 
         {g.todayOff ? (
-          <p className="hero-amount">
+          <p className="hero-amount" data-tour="meta">
             <strong>{fmt(g.meta)}</strong>
             <span>é a meta do próximo dia de trabalho ({nextDay})</span>
           </p>
         ) : (
-          <>
+          <div data-tour="meta">
             <p className="hero-amount">
               <strong>{fmt(g.todayRevenue)}</strong>
               <span>de {fmt(g.meta)}</span>
@@ -147,16 +147,42 @@ function GoalCard({ g, car, settings, todayLog, openSheet }) {
                 </div>
               )}
             </dl>
-          </>
+          </div>
         )}
 
-        <button type="button" className="btn primary xl block" onClick={() => openSheet(todayLog ? { type: 'dia', editLog: todayLog } : { type: 'dia' })}>
-          <Icon name={todayLog ? 'edit' : 'plus'} size={22} weight="bold" />
-          {todayLog ? 'Editar dia de hoje' : 'Lançar meu dia'}
+        <button type="button" className="btn primary xl block" onClick={() => openSheet({ type: 'dia' })}>
+          <Icon name="plus" size={22} weight="bold" />
+          {todayLog ? 'Somar ao dia' : 'Lançar meu dia'}
         </button>
+        {todayLog && (
+          <button type="button" className="btn ghost block hero-fix" onClick={() => openSheet({ type: 'dia', editLog: todayLog })}>
+            <Icon name="edit" size={20} />
+            Corrigir o dia de hoje
+          </button>
+        )}
         <GoalExplain g={g} settings={settings} />
       </div>
     </section>
+  );
+}
+
+/** Dias sem lançamento da última semana: resolve todos de uma vez. */
+function CatchUpCard({ pending, stats, openSheet }) {
+  if (!pending.length) return null;
+  const names = pending.map((iso) => parseISODate(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
+  const days = names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0];
+  const last = stats?.streak?.pending?.at(-1); // o mais antigo que ainda salva a sequência
+  return (
+    <button type="button" className="tile status amber" onClick={() => openSheet({ type: 'em-dia' })}>
+      <IconTile name="agenda" tone="amber" />
+      <span className="status-text">
+        <strong>{pending.length === 1 ? '1 dia sem lançar' : `${pending.length} dias sem lançar`}</strong>
+        <span>
+          {days[0].toUpperCase() + days.slice(1)}. {last ? `Lance até ${dm(toISODate(addDays(parseISODate(last), 2)))} para manter a sequência.` : 'Toque para colocar em dia.'}
+        </span>
+      </span>
+      <Icon name="right" size={20} className="chev" />
+    </button>
   );
 }
 
@@ -181,7 +207,6 @@ function BillsStatus({ g, alerts, go }) {
 function Streak({ stats, buddy }) {
   const streak = stats?.streak;
   if (!streak) return null;
-  const last = streak.pending?.length ? streak.pending.at(-1) : null;
   const next = stats.nextTier;
   return (
     <section className="tile streak" aria-label="Sequência de lançamentos">
@@ -204,35 +229,18 @@ function Streak({ stats, buddy }) {
           </p>
         </>
       )}
-      {last && (
-        <p className="muted small">
-          Faltou lançar {dm(last)}? Dá tempo até {dm(toISODate(addDays(parseISODate(last), 2)))} sem perder a sequência.
-        </p>
-      )}
     </section>
   );
 }
 
 /** Início: sempre o dia de hoje. Meta, botão de lançar, situação das contas, lucro do mês e sequência. */
 export default function Home() {
-  const { goal, data, driver, alerts, todayLog, year, month } = useData();
+  const { goal, data, driver, alerts, todayLog, pending, year, month } = useData();
   const { go, openSheet } = useNav();
   const { settings, stats } = driver;
   const w = useWords();
 
-  const car = useMemo(
-    () =>
-      goal &&
-      computeCarState({
-        goal,
-        data,
-        recent: driver.recent,
-        monthLogs: driver.monthLogs,
-        maintItems: driver.maintItems,
-        hasHistory: Boolean(stats?.hasLaunch),
-      }),
-    [goal, data, driver.recent, driver.monthLogs, driver.maintItems, stats?.hasLaunch]
-  );
+  const car = useCar();
   const month$ = useMemo(
     () =>
       monthDriverStats({
@@ -252,6 +260,7 @@ export default function Home() {
     <div className="home-grid">
       <GoalCard g={goal} car={car} settings={settings} todayLog={todayLog} openSheet={openSheet} />
       <div className="home-side">
+        <CatchUpCard pending={pending} stats={stats} openSheet={openSheet} />
         <BillsStatus g={goal} alerts={alerts} go={go} />
         <section className="tile profit-card" aria-labelledby="lucro-mes">
           <h2 id="lucro-mes" className="label">

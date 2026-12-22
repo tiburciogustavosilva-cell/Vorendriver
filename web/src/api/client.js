@@ -35,6 +35,7 @@ export const auth = {
   login: (email, password) => request('POST', '/auth/login', { email, password }).then((r) => r.user),
   register: (email, password) => request('POST', '/auth/register', { email, password }).then((r) => r.user),
   setProfession: (profession) => request('PUT', '/auth/profession', { profession }).then((r) => r.user),
+  finishTutorial: () => request('PUT', '/auth/tutorial'),
   logout: () => request('POST', '/auth/logout'),
 };
 
@@ -56,6 +57,8 @@ export const api = {
     createDay: (data) => request('POST', '/uber/days', data),
     updateDay: (id, data) => request('PUT', `/uber/days/${id}`, data),
     removeDay: (id) => request('DELETE', `/uber/days/${id}`),
+    skipDay: (date) => request('PUT', `/uber/skips/${date}`), // "Não rodei"
+    unskipDay: (date) => request('DELETE', `/uber/skips/${date}`),
   },
   reserves: {
     list: () => request('GET', '/reserves'),

@@ -12,6 +12,7 @@ Sistema simples para controlar seus gastos:
   - **Sequência**: dias seguidos com lançamento. As folgas não quebram a sequência, e dá para lançar um dia com até 2 dias de atraso.
   - Sequências de 7, 15, 30 e 60 dias liberam cores e acessórios para o carrinho.
   - **Resumo da semana**: lucro, melhor dia e comparação com a semana anterior.
+- **Lançamento rápido**: digite só quanto fez (ou fale), com combustível e km de costume em um toque. Dá para somar ao longo do dia, marcar "Não rodei", repetir gastos comuns e colocar em dia a semana de uma vez.
 - **Notificações** no celular e no computador (veja [Notificações](#notificações)): lembrete de lançar o dia, conta vencendo (3 dias antes e no dia), meta batida e resumo semanal.
 - **Gastos fixos**: contas mensais (aluguel, internet, academia...). Os ativos contam no total de todo mês.
 - **Gastos do dia**: lançamentos do dia a dia (alimentação, combustível, mercado...).
@@ -29,11 +30,13 @@ Sistema simples para controlar seus gastos:
   - **E se...?**: gasolina mais cara e folgas a mais, com o efeito nas metas, no líquido do mês e na falta prevista para as contas.
   - **Etanol ou gasolina**: custo por km pelo consumo real do seu carro (km/l), que o sistema também estima pelos seus registros de km e combustível.
   - **Alugar ou financiar**: custo total e por mês no mesmo prazo, com juros, seguro, IPVA, manutenção, o que a entrada renderia e a revenda no fim.
+- **Corrida por fora**: saída, destino e valor por km, minuto ou hora, e o app calcula o preço. A rota vem dos servidores públicos do OpenStreetMap (sem trânsito e com uso moderado): sugestões de endereço enquanto digita, CEP pelo ViaCEP; troque o serviço em `web/src/lib/places.js` antes de publicar para muita gente.
 - **Contas (calendário)**: vencimentos e ganhos fixos dos próximos 30 dias, com aviso antecipado do tipo "nesse ritmo, vão faltar R$ 180 para o aluguel do dia 10".
 - **Período dos resultados**: este mês, 3 meses, ano ou datas personalizadas, no resumo, nos lançamentos e nos gráficos.
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
+- **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 
 ## Arquitetura
@@ -92,7 +95,7 @@ As tabelas são criadas automaticamente na primeira vez que o banco sobe. Para a
 O servidor confere a cada minuto quem já chegou no horário escolhido e envia **no máximo 1 notificação por dia** por pessoa (Web Push com chaves VAPID). Se houver mais de um motivo no mesmo dia, a ordem de prioridade é:
 
 1. **Conta vencendo**, 3 dias antes ou no dia.
-2. **Lembrete de lançamento**. Não é enviado em dia de folga nem se o dia já foi lançado.
+2. **Lembrete de lançamento**. Não é enviado em dia de folga, em dia marcado como "Não rodei" nem se o dia já foi lançado. O toque abre direto o lançamento.
 3. **Meta batida.**
 4. **Resumo semanal**, uma vez por semana, se você rodou na semana anterior.
 
@@ -153,6 +156,7 @@ Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
 | POST / PATCH / DELETE | `/<recurso>` e `/<recurso>/:id` | Criar, alterar (inclui `{ "active": false }`) e excluir |
 | POST | `/uber/days` | `{ date, amount, fuel, km_total, km_empty, hours }`: grava o ganho, o combustível e os km/horas numa transação só |
 | PUT / DELETE | `/uber/days/:id` | Edita o dia inteiro (ganho, combustível, km e horas) ou exclui. Um registro por data: lançar de novo a mesma data responde 409 com o `dayId` existente |
+| PUT / DELETE | `/uber/skips/:date` | Marca ou desmarca o dia como "Não rodei" (vale como folga). Recusa data futura e dia com faturamento |
 | GET | `/stats` | Sequência de lançamentos, recompensas liberadas e resumo das últimas semanas |
 | GET / PUT | `/settings` | Configurações do motorista (folgas, carro, combustível, cor e acessório do carrinho) |
 | GET / POST / PUT / DELETE | `/reserves`, `/reserves/:id/moves` | Reservas pessoais e o que foi guardado ou usado |

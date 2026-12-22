@@ -88,13 +88,14 @@ function recentPace(recent, settings, maintRate, fuelFactor = 1) {
  *
  * data: lançamentos do mês atual; recent: { logs, incomes, daily } dos últimos 30 dias (sem hoje);
  * monthLogs: dias rodados do mês atual; reserves: reservas pessoais (com saved); reserveMoves: movimentos do mês atual.
+ * skipped: datas marcadas como "Não rodei", que contam como folga.
  * fuelFactor (simulador): multiplica o combustível, ex.: 1.1 = gasolina 10% mais cara.
  */
-export function computeDynamicGoal({ data, recent, monthLogs, settings, maintItems, reserves = [], reserveMoves = [], fuelFactor = 1 }) {
+export function computeDynamicGoal({ data, recent, monthLogs, settings, maintItems, reserves = [], reserveMoves = [], skipped = [], fuelFactor = 1 }) {
   const today = startOfDay(new Date());
   const todayIso = toISODate(today);
   const D = today.getDate();
-  const daysOff = settings.days_off || [];
+  const daysOff = [...(settings.days_off || []), ...skipped];
   const maintRate = maintenanceRatePerKm(maintItems);
 
   // Saldo disponível no início de hoje (mês atual)
@@ -172,7 +173,7 @@ export function computeDynamicGoal({ data, recent, monthLogs, settings, maintIte
     today, todayIso, D, daysOff, maintRate,
     balance, reserveHeld, personalHeld, available, variable, pace, occurrences, noDueDay,
     deadlines, binding, metaNet, meta, levels, personal, dayCosts, unrealistic, impossible,
-    todayOff, todayRevenue, nextDay, workDaysHorizon, projectedNet30,
+    todayOff, todaySkipped: skipped.includes(todayIso), todayRevenue, nextDay, workDaysHorizon, projectedNet30,
     schedule: billSchedule({ occurrences, available, variable, pace, today, daysOff }),
   };
 }

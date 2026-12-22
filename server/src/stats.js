@@ -36,7 +36,24 @@ export async function launchedDays(userId, tz) {
 }
 
 /**
+ * Dias marcados como "Não rodei": [{ day, in_time }]. Dia que recebeu faturamento depois não conta mais como marcado.
+ * in_time: marcado em até 2 dias, então vale como folga na sequência (não soma nem quebra).
+ */
+export async function skippedDays(userId, tz) {
+  const { rows } = await query(
+    `select s.day::text as day, (s.created_at at time zone $2)::date <= s.day + $3::int as in_time
+       from skipped_days s
+      where s.user_id = $1 and not exists (
+        select 1 from incomes i where i.user_id = $1 and i.received_on = s.day and (i.category = 'Uber' or i.description ilike '%uber%'))
+      order by s.day`,
+    [userId, tz, GRACE_DAYS]
+  );
+  return rows;
+}
+
+/**
  * Sequência de dias com lançamento. Folgas são puladas (não contam nem quebram).
+ * daysOff: dias da semana (0 a 6) e datas (YYYY-MM-DD) marcadas como "Não rodei".
  * Um dia sem lançamento só quebra a sequência depois de passar o prazo de 2 dias.
  */
 export function computeStreak(days, todayIso, daysOff) {
@@ -44,7 +61,7 @@ export function computeStreak(days, todayIso, daysOff) {
   const first = days[0];
   const result = { current: 0, best: 0, pending: [], launchedToday: launched.has(todayIso) };
   if (!first) return result;
-  const isOff = (iso) => daysOff.includes(weekdayOf(iso));
+  const isOff = (iso) => daysOff.includes(weekdayOf(iso)) || daysOff.includes(iso);
   const inGrace = (iso) => diffDaysIso(iso, todayIso) <= GRACE_DAYS;
 
   // Maior sequência, do primeiro lançamento até hoje
@@ -127,21 +144,23 @@ export async function weeklySummary(userId, todayIso) {
 export async function userStats(userId) {
   const tz = await userTimeZone(userId);
   const { iso: todayIso } = localParts(new Date(), tz);
-  const [days, daysOff, weeks, any] = await Promise.all([
+  const [days, daysOff, skips, weeks, any] = await Promise.all([
     launchedDays(userId, tz),
     daysOffOf(userId),
+    skippedDays(userId, tz),
     weeklySummary(userId, todayIso),
     query(
       'select exists (select 1 from incomes where user_id = $1) or exists (select 1 from daily_expenses where user_id = $1) as has',
       [userId]
     ),
   ]);
-  const streak = computeStreak(days, todayIso, daysOff);
+  const streak = computeStreak(days, todayIso, [...daysOff, ...skips.filter((s) => s.in_time).map((s) => s.day)]);
   return {
     today: todayIso,
     timezone: tz,
     hasLaunch: any.rows[0].has, // libera o convite para os avisos
     streak,
+    skipped: skips.map((s) => s.day).filter((day) => diffDaysIso(day, todayIso) <= 30), // dias marcados como "Não rodei"
     unlocked: STREAK_TIERS.filter((t) => streak.best >= t),
     nextTier: STREAK_TIERS.find((t) => streak.best < t) ?? null,
     weeks,

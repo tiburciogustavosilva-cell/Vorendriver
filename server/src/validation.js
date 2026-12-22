@@ -94,6 +94,7 @@ export const schemas = {
       .max(200, 'Senha muito longa.'),
   }),
   profession: z.object({ profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.') }),
+  day: z.object({ date: isoDate }),
   range: z.object({ start: isoDate.optional(), end: isoDate.optional() }),
 };
 

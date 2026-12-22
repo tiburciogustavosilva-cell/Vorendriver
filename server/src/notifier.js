@@ -3,7 +3,7 @@
  * Para cada usuário com avisos ligados e algum aparelho inscrito, no horário escolhido (no fuso dele),
  * envia NO MÁXIMO 1 notificação por dia, por prioridade:
  *   1. contas vencendo hoje ou em 3 dias
- *   2. lembrete de lançamento (não em folga, nem se o dia já foi lançado)
+ *   2. lembrete de lançamento (não em folga, nem em dia marcado como "Não rodei", nem se o dia já foi lançado)
  *   3. meta do dia batida
  *   4. resumo semanal (a partir de segunda, uma vez por semana)
  * As mensagens nunca mostram valores em R$. Ao tocar, abrem a tela certa do app.
@@ -12,7 +12,7 @@ import { query } from './db.js';
 import { pushEnabled, sendToUser } from './push.js';
 import { loadGoal } from './goalData.js';
 import { addDaysIso, localParts, mondayOf, weekdayOf } from './time.js';
-import { launchedDays } from './stats.js';
+import { launchedDays, skippedDays } from './stats.js';
 
 const INTERVAL_MS = 60 * 1000;
 
@@ -44,20 +44,23 @@ async function billsMessage(userId, todayIso) {
 }
 
 async function pickNotification(user, local) {
-  const isOff = (user.days_off || []).includes(local.weekday);
 
   if (user.notify_bills) {
     const msg = await billsMessage(user.user_id, local.iso);
     if (msg) return msg;
   }
 
+  const isOff =
+    (user.days_off || []).includes(local.weekday) || (await skippedDays(user.user_id, user.timezone)).some((s) => s.day === local.iso);
   const launchedToday = (await launchedDays(user.user_id, user.timezone)).includes(local.iso);
   if (user.notify_reminder && !isOff && !launchedToday)
     return {
       kind: 'reminder',
       title: '🛣️ Como foi o dia?',
-      body: 'Lance os ganhos e gastos de hoje. Leva menos de um minuto e mantém a sua sequência.',
-      url: '/',
+      body: 'Toque e digite quanto você fez. Leva poucos segundos.',
+      url: '/?lancar=dia',
+      day: local.iso,
+      actions: [{ action: 'nao-rodei', title: 'Não rodei hoje' }], // o service worker marca sem abrir o app
       tag: 'reminder',
     };
 

@@ -6,6 +6,7 @@ import { FIXED_CFG, FIXED_INCOME_CFG } from '../lib/entryConfigs.js';
 import { useNav } from '../nav/router.jsx';
 import Sheet from '../ui/Sheet.jsx';
 import { Segmented } from '../ui/Field.jsx';
+import CatchUp from './CatchUp.jsx';
 import DayForm from './DayForm.jsx';
 import EntryForm from './EntryForm.jsx';
 import FixedForm from './FixedForm.jsx';
@@ -20,6 +21,7 @@ const LAUNCH = [
 
 /**
  * Painel de formulários. Lançar: Meu dia | Gasto | Ganho.
+ * em-dia: os dias sem lançamento da semana, todos de uma vez.
  * Também abre os cadastros de Contas e Mais: gasto-fixo, ganho-fixo, reserva, guardar, usar e manutencao.
  */
 export default function LaunchSheet({ sheet }) {
@@ -32,7 +34,7 @@ export default function LaunchSheet({ sheet }) {
   const [footer, setFooter] = useState(null);
 
   // Guardar e usar precisam da reserva: sem ela (ex.: página recarregada), o painel abre em Lançar
-  const known = ['gasto-fixo', 'ganho-fixo', 'reserva', 'manutencao'].includes(sheet.type) || (['guardar', 'usar'].includes(sheet.type) && editItem);
+  const known = ['em-dia', 'gasto-fixo', 'ganho-fixo', 'reserva', 'manutencao'].includes(sheet.type) || (['guardar', 'usar'].includes(sheet.type) && editItem);
   const type = known ? sheet.type : tab;
 
   const done = (info) => {
@@ -49,6 +51,7 @@ export default function LaunchSheet({ sheet }) {
     dia: () => [editLog ? `Editar dia ${w.inApp}` : 'Lançar', <DayForm key="dia" editLog={editLog} onDone={done} onRemoved={finish(refresh)} setFooter={setFooter} />],
     gasto: () => [editItem ? 'Editar gasto' : 'Lançar', <EntryForm key="gasto" kind="gasto" editItem={editItem} onDone={done} onRemoved={finish(refresh)} setFooter={setFooter} />],
     ganho: () => [editItem ? 'Editar ganho' : 'Lançar', <EntryForm key="ganho" kind="ganho" editItem={editItem} onDone={done} onRemoved={finish(refresh)} setFooter={setFooter} />],
+    'em-dia': () => ['Colocar em dia', <CatchUp onDone={done} setFooter={setFooter} />],
     'gasto-fixo': () => [editItem ? 'Editar gasto fixo' : 'Novo gasto fixo', <FixedForm cfg={FIXED_CFG} editItem={editItem} onSaved={finish(refresh)} setFooter={setFooter} />],
     'ganho-fixo': () => [editItem ? 'Editar ganho fixo' : 'Novo ganho fixo', <FixedForm cfg={FIXED_INCOME_CFG} editItem={editItem} onSaved={finish(refresh)} setFooter={setFooter} />],
     reserva: () => [editItem ? 'Editar reserva' : 'Nova reserva', <ReserveForm editItem={editItem} onSaved={finish(driver.reloadReserves)} setFooter={setFooter} />],
@@ -59,10 +62,16 @@ export default function LaunchSheet({ sheet }) {
   const [title, form] = views[type]();
 
   return (
-    <Sheet title={title} onClose={() => closeSheet()} footer={footer}>
-      {!known && !editLog && !editItem && (
-        <Segmented label="O que você quer lançar?" className="launch-types" value={tab} onChange={setTab} options={LAUNCH} />
-      )}
+    <Sheet
+      title={title}
+      head={
+        !known && !editLog && !editItem && (
+          <Segmented label="O que você quer lançar?" className="launch-types" value={tab} onChange={setTab} options={LAUNCH} />
+        )
+      }
+      onClose={() => closeSheet()}
+      footer={footer}
+    >
       {form}
     </Sheet>
   );

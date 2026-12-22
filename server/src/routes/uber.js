@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { query, transaction } from '../db.js';
 import { asyncHandler, HttpError } from '../errors.js';
 import { isUuid, parse, schemas } from '../validation.js';
+import { userTimeZone } from '../stats.js';
+import { localParts } from '../time.js';
 
 const router = Router();
 
@@ -151,6 +153,36 @@ router.delete(
         await db.query('delete from daily_expenses where id = $1 and user_id = $2', [fuel_expense_id, req.userId]);
       await db.query('delete from incomes where id = $1 and user_id = $2', [income_id, req.userId]);
     });
+    res.status(204).end();
+  })
+);
+
+// "Não rodei": marca o dia sem trabalho (repetir não muda nada).
+// Se o dia receber faturamento depois, a marca é ignorada (ver skippedDays em stats.js).
+router.put(
+  '/skips/:date',
+  asyncHandler(async (req, res) => {
+    const { date } = parse(schemas.day, req.params);
+    const today = localParts(new Date(), await userTimeZone(req.userId)).iso;
+    if (date > today) throw new HttpError(400, 'Essa data ainda não chegou.');
+    await transaction(async (db) => {
+      await db.query('select pg_advisory_xact_lock(hashtext($1))', [req.userId + date]);
+      const { rowCount } = await db.query(
+        "select 1 from incomes where user_id = $1 and received_on = $2 and (category = 'Uber' or description ilike '%uber%') limit 1",
+        [req.userId, date]
+      );
+      if (rowCount) throw new HttpError(409, 'Esse dia já tem faturamento lançado.');
+      await db.query('insert into skipped_days (user_id, day) values ($1, $2) on conflict do nothing', [req.userId, date]);
+    });
+    res.status(204).end();
+  })
+);
+
+router.delete(
+  '/skips/:date',
+  asyncHandler(async (req, res) => {
+    const { date } = parse(schemas.day, req.params);
+    await query('delete from skipped_days where user_id = $1 and day = $2', [req.userId, date]);
     res.status(204).end();
   })
 );

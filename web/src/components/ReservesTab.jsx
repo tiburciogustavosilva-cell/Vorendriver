@@ -61,7 +61,7 @@ function ReserveCard({ reserve, plan }) {
 export default function ReservesTab({ driver, goal }) {
   const { openSheet } = useNav();
   const today = startOfDay(new Date());
-  const daysOff = driver.settings.days_off || [];
+  const daysOff = goal?.daysOff || driver.settings.days_off || [];
   const workDays30 = goal ? goal.workDaysHorizon : countWorkDays(today, addDays(today, HORIZON_DAYS - 1), daysOff);
   const { ideal, dream, plans } = reservesPerDay(driver.reserves, today, daysOff, workDays30);
   const add = () => openSheet({ type: 'reserva' });

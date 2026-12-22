@@ -26,6 +26,10 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => setUser(await auth.login(email, password)), []);
   const register = useCallback(async (email, password) => setUser(await auth.register(email, password)), []);
   const setProfession = useCallback(async (profession) => setUser(await auth.setProfession(profession)), []);
+  const finishTutorial = useCallback(async () => {
+    await auth.finishTutorial();
+    setUser((u) => u && { ...u, tutorial_seen: true });
+  }, []);
   const logout = useCallback(async () => {
     try {
       await auth.logout();
@@ -34,7 +38,7 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  return <AuthContext.Provider value={{ user, error, login, register, setProfession, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, error, login, register, setProfession, finishTutorial, logout }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

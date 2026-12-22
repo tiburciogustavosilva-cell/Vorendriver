@@ -13,6 +13,10 @@ create table if not exists users (
 );
 -- Profissão: nula até a pessoa escolher (o app pede antes de abrir)
 alter table users add column if not exists profession text check (profession in ('motorista', 'motoboy'));
+-- Tutorial: abre sozinho no primeiro acesso. A coluna nasce "true" para as contas que já existiam
+-- não receberem o tutorial, e o padrão passa a "false" para as contas novas.
+alter table users add column if not exists tutorial_seen boolean not null default true;
+alter table users alter column tutorial_seen set default false;
 
 -- Gastos fixos mensais (aluguel, internet, academia, etc.)
 create table if not exists fixed_expenses (
@@ -83,6 +87,14 @@ create table if not exists work_logs (
 );
 create index if not exists work_logs_user_idx on work_logs (user_id);
 create index if not exists work_logs_income_idx on work_logs (income_id);
+
+-- Dias marcados como "Não rodei": contam como folga (não quebram a sequência, sem lembrete e sem meta)
+create table if not exists skipped_days (
+  user_id    uuid not null references users (id) on delete cascade,
+  day        date not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
 
 -- Itens de manutenção: custo e duração em km (ex.: pneus R$ 1.600 a cada 40.000 km)
 create table if not exists maintenance_items (

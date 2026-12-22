@@ -14,8 +14,8 @@ Regras de linguagem: português do Brasil, simples, sem frases que culpem a pess
 
 ## 2. Navegação
 
-- **Celular:** barra inferior com Início, Resultados, **Lançar**, Contas e Mais.
-- **Computador (860 px ou mais):** o mesmo menu fica na lateral.
+- **Celular:** barra inferior flutuante com Início, Resultados, **Lançar**, Contas e Mais. O destaque da tela atual desliza de um item para o outro.
+- **Computador (860 px ou mais):** o mesmo menu fica na lateral. Em Mais, os itens dela abrem ali mesmo. Fora do Início, a meta de hoje aparece no pé do menu.
 - A tela fica no endereço (`?tela=…&parte=…&item=…`). Cada tela ou painel aberto é um passo no histórico, então o **Voltar do celular fecha o painel** antes de sair da tela.
 - Os links antigos (`?tab=…`) das notificações continuam funcionando.
 
@@ -24,17 +24,30 @@ Regras de linguagem: português do Brasil, simples, sem frases que culpem a pess
 ### Entrada
 Login e cadastro com o Vorn. No computador, a tela é dividida em duas. Depois do cadastro vem a escolha da profissão.
 
+### Tutorial
+- Abre sozinho no primeiro acesso da conta e, depois, pelo botão **Tutorial** no menu lateral (computador) ou em **Mais > App** (celular).
+- São 8 partes sobre as telas de verdade, com um destaque em cada uma. A última leva para cadastrar contas, marcar folgas ou lançar o dia.
+- Fechar, pular ou usar o Voltar do celular marca a conta como já vista (`users.tutorial_seen`), em todos os aparelhos.
+- Os textos e a ordem ficam em `web/src/components/Tutorial.jsx`. O destaque procura `data-tour="…"` ou `.screen-tabs` na tela: ao mudar essas partes, confira o tutorial.
+
 ### Início
 1. **Cena do veículo** (carrinho ou moto), que muda com o dia: feliz, animado, cansado ou descansando. A legenda logo abaixo diz o humor e o motivo (textos em `lib/words.js` e `lib/carState.js`).
 2. **Mensagem do dia**, valor feito hoje e a **barra-estrada** até a meta ideal, com um marco na meta mínima.
-3. Botão **Lançar meu dia**.
+3. Botão **Lançar meu dia**. Com o dia já lançado, vira **Somar ao dia**, com "Corrigir o dia de hoje" logo abaixo.
 4. "Entender minha meta", recolhido.
-5. Conta perto de vencer, lucro real do mês e sequência com a próxima recompensa. No computador, ficam na segunda coluna.
+5. Dias sem lançar (só quando faltam), conta perto de vencer, lucro real do mês e sequência com a próxima recompensa. No computador, ficam na segunda coluna.
 
 ### Lançar (painel)
-- **Meu dia:** data, faturamento, combustível e km. Horas e km sem passageiro (ou sem pedido) ficam recolhidos.
-- **Gasto** e **Ganho:** valor primeiro, depois as 6 categorias mais usadas, data e descrição opcional.
-- O que foi digitado fica guardado como rascunho. Depois de salvar, o aviso mostra o lucro e quanto falta, com **Desfazer**.
+A ideia é gastar poucos segundos: **um número e Salvar**. No celular o painel tem teclado próprio (`ui/NumPad.jsx`), com o Salvar na coluna do polegar. Com mouse, vale o teclado físico.
+
+- **Meu dia:** só o faturamento é obrigatório. A barra-estrada anda enquanto a pessoa digita. Combustível e km têm até 2 valores de costume (`lib/quick.js`), que preenchem com um toque. Horas e km sem passageiro (ou sem pedido) ficam em "Mais detalhes".
+- **Somar ao dia:** se a data já tem registro, o que for digitado soma a ele, com o total à vista. "Corrigir valores" troca para a edição. Continua um registro por data.
+- **Não rodei:** aparece enquanto nada foi digitado. O dia vale como folga: sem meta, sem lembrete e sem quebrar a sequência (se marcado em até 2 dias). Lançar faturamento nesse dia desfaz.
+- **Voz:** o microfone só aparece se o navegador tiver o recurso. A frase preenche os campos (`lib/voice.js`), e **nunca salva sozinha**. No primeiro uso, avisa que o áudio pode ir para o Google ou a Apple.
+- **Gasto e Ganho:** valor, as 6 categorias mais usadas, data e descrição opcional. Em Gasto, os que se repetiram nos últimos 30 dias salvam com um toque.
+- **Colocar em dia:** abre pelo cartão do Início quando faltam dias de trabalho da última semana. Um valor ou "Não rodei" em cada um e um Salvar só. Se um falhar, só ele fica na lista.
+- O que foi digitado em Meu dia, Gasto e Ganho fica guardado como rascunho, preso ao dia em que foi escrito. Depois de salvar, o aviso traz **Desfazer**.
+- **Por fora do app:** o lembrete abre direto em Meu dia. No Android e no computador ele também traz "Não rodei hoje", e segurar o ícone do app mostra "Lançar meu dia" e "Lançar gasto".
 
 ### Resultados
 - **Período:** Este mês, 3 meses, Ano ou Personalizado (De/Até, no máximo 2 anos). Vale para as três partes. As setas andam para o período anterior ou seguinte.
@@ -49,8 +62,9 @@ Login e cadastro com o Vorn. No computador, a tela é dividida em duas. Depois d
 - **Reservas:** total guardado e um card por reserva, com Guardar e Usar.
 
 ### Mais
-- **Trabalho:** dias de trabalho e folgas, meu veículo e manutenção, simulador (E se...?, Combustível, Alugar ou financiar, um por vez).
-- **App:** notificações, personalizar o veículo, conta e sair.
+A entrada é um painel: o veículo com o humor do dia e a próxima recompensa (leva para Personalizar), as ferramentas de trabalho com a situação de cada uma e uma lista com o resto.
+- **Trabalho:** dias de trabalho e folgas, meu veículo e manutenção, corrida por fora (endereço com sugestões, CEP ou localização atual, rota automática e preço por km, minuto ou hora), simulador (E se...?, Combustível, Alugar ou financiar, um por vez).
+- **App:** notificações, conta e sair, tutorial do app.
 
 ## 4. Aparência
 
@@ -83,4 +97,3 @@ São imagens 3D empilhadas em `web/src/components/home/Vehicle.jsx`: rua, sombra
 
 1. Não dá para marcar uma conta como paga, então o aviso continua mesmo depois do pagamento.
 2. Os fixos ativos contam em todos os meses, inclusive nos anteriores ao cadastro. Em conta nova, os meses passados aparecem no vermelho.
-3. Não há um passo a passo inicial depois da escolha da profissão.

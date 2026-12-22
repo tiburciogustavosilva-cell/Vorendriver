@@ -72,3 +72,9 @@ export function rentVsFinance(p) {
     difference: Math.abs(financeTotal - rentTotal),
   };
 }
+
+/** Preço de uma corrida por fora. unit: km | min | hora. Sem valor ou sem medida, devolve null. */
+export function ridePrice({ unit, rate, km, min }) {
+  const amount = { km, min, hora: min / 60 }[unit];
+  return rate > 0 && amount > 0 ? rate * amount : null;
+}

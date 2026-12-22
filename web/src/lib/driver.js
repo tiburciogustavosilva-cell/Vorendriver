@@ -1,4 +1,4 @@
-import { daysInMonth, isCurrentMonth, sum } from './format.js';
+import { daysInMonth, isCurrentMonth, sum, toISODate } from './format.js';
 
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -23,7 +23,8 @@ export function uberByDay(income, untilIso) {
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const diffDays = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 86400000);
-export const isDayOff = (d, daysOff) => daysOff.includes(d.getDay());
+// daysOff: dias da semana (0 a 6) e também datas YYYY-MM-DD marcadas como "Não rodei"
+export const isDayOff = (d, daysOff) => daysOff.includes(d.getDay()) || daysOff.includes(toISODate(d));
 
 // Dias de trabalho entre from e to (os dois inclusos), pulando as folgas
 export function countWorkDays(from, to, daysOff) {
@@ -33,7 +34,7 @@ export function countWorkDays(from, to, daysOff) {
 }
 
 export function nextWorkDay(from, daysOff) {
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 14; i++) {
     const d = addDays(from, i);
     if (!isDayOff(d, daysOff)) return d;
   }

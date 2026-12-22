@@ -114,6 +114,9 @@ export function NavProvider({ children }) {
     setNav(n);
   }, []);
 
+  // Troca a tela atrás do painel aberto, sem criar passo no histórico (usado pelo tutorial)
+  const goBehind = useCallback((to) => push({ ...to, sheet: navRef.current.sheet }, true), [push]);
+
   useEffect(() => {
     // Abrindo direto numa tela (link de notificação): coloca o Início por baixo, para o Voltar levar até ele
     const start = parseSearch(window.location.search);
@@ -133,7 +136,9 @@ export function NavProvider({ children }) {
     const onMessage = (e) => {
       if (e.data?.type !== 'navigate') return;
       const url = new URL(e.data.url, window.location.origin);
-      go(parseSearch(url.search));
+      const to = parseSearch(url.search);
+      if (!to.sheet) go(to);
+      else if (!navRef.current.sheet) openSheet(to.sheet); // com um painel já aberto, não interrompe quem está digitando
     };
     window.addEventListener('popstate', onPop);
     navigator.serviceWorker?.addEventListener('message', onMessage);
@@ -141,9 +146,9 @@ export function NavProvider({ children }) {
       window.removeEventListener('popstate', onPop);
       navigator.serviceWorker?.removeEventListener('message', onMessage);
     };
-  }, [go]);
+  }, [go, openSheet]);
 
-  return <NavContext.Provider value={{ nav, go, openSheet, closeSheet }}>{children}</NavContext.Provider>;
+  return <NavContext.Provider value={{ nav, go, goBehind, openSheet, closeSheet }}>{children}</NavContext.Provider>;
 }
 
 export const useNav = () => useContext(NavContext);

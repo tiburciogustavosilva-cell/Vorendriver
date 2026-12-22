@@ -65,8 +65,10 @@ export function computeCarState({ goal, data, recent, monthLogs, maintItems, has
   if (goal.todayOff)
     return {
       state: 'resting',
-      why: 'hoje é folga',
-      message: 'Hoje é folga. Aproveite para descansar: a meta volta no próximo dia de trabalho.',
+      why: goal.todaySkipped ? 'hoje sem rodar' : 'hoje é folga',
+      message: goal.todaySkipped
+        ? 'Dia sem rodar anotado. A meta volta no próximo dia de trabalho.'
+        : 'Hoje é folga. Aproveite para descansar: a meta volta no próximo dia de trabalho.',
       sub: `Próximo dia de trabalho: ${shortDate(goal.nextDay)}.`,
       profit,
     };

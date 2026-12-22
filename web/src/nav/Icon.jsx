@@ -1,8 +1,8 @@
 import {
-  Bag, Bank, Bell, Briefcase, Bus, Calculator, CalendarBlank, CalendarCheck, CaretDown, CaretLeft, CaretRight, CarProfile, ChartBar,
-  ChartLineUp, Check, CheckCircle, Clock, Coins, Confetti, Eye, EyeSlash, FileText, FirstAid, Flame, ForkKnife, GasPump, Gift,
-  GraduationCap, House, HouseLine, Info, Laptop, Lifebuoy, Lightbulb, List, Lock, MonitorPlay, Moped, Package, Palette, Path, PencilSimple,
-  PiggyBank, Plus, Receipt, ShieldCheck, ShoppingCart, SignOut, Smiley, SmileyMeh, SmileyWink, MoonStars, Star, SteeringWheel, Tag, Trash, TrendDown, TrendUp, ArrowUUpLeft, Umbrella,
+  Backspace, Bag, Bank, Bell, Briefcase, Bus, Calculator, CalendarBlank, CalendarCheck, CaretDown, CaretLeft, CaretRight, CarProfile, ChartBar,
+  ChartLineUp, Check, CheckCircle, Clock, Coins, Confetti, Eye, EyeSlash, FileText, FirstAid, Flame, ForkKnife, GasPump, Gift, GpsFix,
+  GraduationCap, House, HouseLine, Info, Laptop, Lifebuoy, Lightbulb, List, Lock, MapPin, Microphone, MonitorPlay, Moped, Package, Palette, Path, PencilSimple,
+  PiggyBank, Plus, Question, Receipt, ShieldCheck, ShoppingCart, SignOut, Smiley, SmileyMeh, SmileyWink, MoonStars, Star, SteeringWheel, Tag, Trash, TrendDown, TrendUp, ArrowUUpLeft, Umbrella,
   User, Warning, Wrench, X,
 } from '@phosphor-icons/react';
 
@@ -12,7 +12,7 @@ const ICONS = {
   home: House, results: ChartBar, plus: Plus, bills: Receipt, more: List, close: X, left: CaretLeft, right: CaretRight, down: CaretDown,
   check: Check, done: CheckCircle, alert: Warning, info: Info, edit: PencilSimple, trash: Trash, bell: Bell, calendar: CalendarBlank,
   agenda: CalendarCheck, palette: Palette, calc: Calculator, user: User, out: SignOut, eye: Eye, 'eye-off': EyeSlash, lock: Lock,
-  flame: Flame, up: TrendUp, 'down-trend': TrendDown, clock: Clock, path: Path, piggy: PiggyBank,
+  flame: Flame, up: TrendUp, 'down-trend': TrendDown, clock: Clock, path: Path, piggy: PiggyBank, help: Question, pin: MapPin, locate: GpsFix, mic: Microphone, backspace: Backspace,
   // humor do carrinho ou da moto
   'mood-happy': Smiley, 'mood-medium': SmileyWink, 'mood-tired': SmileyMeh, 'mood-resting': MoonStars,
   // categorias e veículos

@@ -15,7 +15,7 @@ router.post(
     const { rows } = await query(
       `insert into users (email, password_hash) values ($1, $2)
        on conflict (email) do nothing
-       returning id, email, profession`,
+       returning id, email, profession, tutorial_seen`,
       [email, hash]
     );
     if (!rows.length) throw new HttpError(409, 'Este e-mail já está cadastrado. Faça login.');
@@ -29,12 +29,12 @@ router.post(
   asyncHandler(async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
-    const { rows } = await query('select id, email, profession, password_hash from users where email = $1', [email]);
+    const { rows } = await query('select id, email, profession, tutorial_seen, password_hash from users where email = $1', [email]);
     const user = rows[0];
     const ok = user && (await bcrypt.compare(password, user.password_hash));
     if (!ok) throw new HttpError(401, 'E-mail ou senha incorretos.');
     setSessionCookie(res, user);
-    res.json({ user: { id: user.id, email: user.email, profession: user.profession } });
+    res.json({ user: { id: user.id, email: user.email, profession: user.profession, tutorial_seen: user.tutorial_seen } });
   })
 );
 
@@ -49,7 +49,7 @@ router.get(
     const session = readSession(req);
     if (!session) return res.json({ user: null });
     // Confere se o usuário ainda existe
-    const { rows } = await query('select id, email, profession from users where id = $1', [session.id]);
+    const { rows } = await query('select id, email, profession, tutorial_seen from users where id = $1', [session.id]);
     if (!rows.length) {
       clearSessionCookie(res);
       return res.json({ user: null });
@@ -63,12 +63,22 @@ router.put(
   requireAuth,
   asyncHandler(async (req, res) => {
     const { profession } = parse(schemas.profession, req.body);
-    const { rows } = await query('update users set profession = $2 where id = $1 returning id, email, profession', [
+    const { rows } = await query('update users set profession = $2 where id = $1 returning id, email, profession, tutorial_seen', [
       req.userId,
       profession,
     ]);
     if (!rows.length) throw new HttpError(401, 'Sessão expirada. Entre novamente.');
     res.json({ user: rows[0] });
+  })
+);
+
+// Fechou ou terminou o tutorial: ele não abre mais sozinho, em nenhum aparelho
+router.put(
+  '/tutorial',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await query('update users set tutorial_seen = true where id = $1', [req.userId]);
+    res.status(204).end();
   })
 );
 

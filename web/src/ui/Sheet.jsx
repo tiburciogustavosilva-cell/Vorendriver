@@ -1,22 +1,30 @@
 import { useEffect, useId, useRef } from 'react';
 import Icon from '../nav/Icon.jsx';
+import { TOUCH } from './NumPad.jsx';
 
 /**
  * Painel que sobe de baixo (no computador, uma janela no centro).
  * Acompanha a área visível quando o teclado abre, para o botão Salvar continuar à vista.
+ * head: conteúdo no lugar do título (que continua valendo para o leitor de tela).
  */
-export default function Sheet({ title, onClose, children, footer, className = '' }) {
+export default function Sheet({ title, head, onClose, children, footer, className = '' }) {
   const titleId = useId();
   const wrapRef = useRef();
   const panelRef = useRef();
+  const beforeRef = useRef(document.activeElement); // para onde o foco volta ao fechar
+  const startRef = useRef(null); // quem recebe o foco ao abrir
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    const before = document.activeElement;
+    const before = beforeRef.current;
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
-    panelRef.current?.focus({ preventScroll: true });
+    // O campo com autoFocus fica com o foco, a não ser que isso abra o teclado do celular por cima do painel
+    const el = document.activeElement;
+    const keep = panelRef.current?.contains(el) && (!TOUCH || el.inputMode === 'none');
+    startRef.current ??= keep ? el : panelRef.current;
+    startRef.current?.focus({ preventScroll: true });
 
     // Teclado do celular: ajusta o painel à parte da tela que continua visível
     const vv = window.visualViewport;
@@ -63,7 +71,10 @@ export default function Sheet({ title, onClose, children, footer, className = ''
       <div className="sheet-backdrop" onClick={() => onClose()} />
       <div className={`sheet ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={panelRef}>
         <div className="sheet-head">
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId} className={head ? 'sr-only' : undefined}>
+            {title}
+          </h2>
+          {head}
           <button type="button" className="icon-btn" onClick={() => onClose()} aria-label="Fechar">
             <Icon name="close" />
           </button>

@@ -2,6 +2,7 @@
 // para as notificações usarem exatamente os mesmos números que o motorista vê.
 import { query } from './db.js';
 import { computeDynamicGoal } from '../../web/src/lib/uberGoal.js';
+import { skippedDays, userTimeZone } from './stats.js';
 import { addDaysIso } from './time.js';
 
 const SETTINGS_DEFAULTS = {
@@ -25,7 +26,7 @@ export async function loadGoal(userId, todayIso) {
   const recentStart = addDaysIso(todayIso, -30);
   const q = (sql, params) => query(sql, params).then((r) => r.rows);
 
-  const [fixed, daily, income, fixedIncome, monthLogs, rLogs, rIncomes, rDaily, settingsRows, maintItems, reserves, reserveMoves] =
+  const [fixed, daily, income, fixedIncome, monthLogs, rLogs, rIncomes, rDaily, settingsRows, maintItems, reserves, reserveMoves, skips] =
     await Promise.all([
       q('select * from fixed_expenses where user_id = $1', [userId]),
       q('select * from daily_expenses where user_id = $1 and spent_on >= $2 and spent_on < $3', [userId, monthStart, monthEnd]),
@@ -43,6 +44,7 @@ export async function loadGoal(userId, todayIso) {
         [userId]
       ),
       q('select * from reserve_moves where user_id = $1 and moved_on >= $2 and moved_on < $3', [userId, monthStart, monthEnd]),
+      userTimeZone(userId).then((tz) => skippedDays(userId, tz)),
     ]);
 
   return computeDynamicGoal({
@@ -53,5 +55,6 @@ export async function loadGoal(userId, todayIso) {
     maintItems,
     reserves,
     reserveMoves,
+    skipped: skips.map((s) => s.day),
   });
 }

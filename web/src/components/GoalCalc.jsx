@@ -72,7 +72,7 @@ export default function GoalCalc({ g, settings }) {
         </tbody>
       </table>
       <p className="muted small">
-        Folgas: {g.daysOff.length ? g.daysOff.map((d) => WEEKDAYS[d]).join(', ') : 'nenhuma'}. Gastos pontuais fora da média (a partir de{' '}
+        Folgas: {settings.days_off?.length ? settings.days_off.map((d) => WEEKDAYS[d]).join(', ') : 'nenhuma'}. Gastos pontuais fora da média (a partir de{' '}
         {fmt(g.variable.oneOffLimit)}):{' '}
         {g.variable.oneOff.length ? g.variable.oneOff.map((e) => `${e.description} (${fmt(e.amount)})`).join(', ') : 'nenhum'}.
         {ref > 0 && !pace.fromData && ` Sem dias rodados nos últimos 30 dias: usando sua referência de ${fmt(ref)}/dia.`}
