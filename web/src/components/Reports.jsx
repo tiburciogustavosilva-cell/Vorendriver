@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { useWords } from '../hooks/useAuth.jsx';
 import { C, categoryTotals, monthShort } from '../lib/charts.js';
-import { daysInMonth, fmt, monthLabel, pad, parseISODate, sum, toISODate } from '../lib/format.js';
+import { fmt, pad, sum, toISODate } from '../lib/format.js';
+import { buckets, bucketUnit, monthsBetween, periodLabel } from '../lib/period.js';
 import { isUber } from '../lib/uberGoal.js';
 import { ErrorState, Skeleton } from '../ui/States.jsx';
 import { BarChart, DonutChart, Legend, TableView } from './Charts.jsx';
@@ -59,7 +60,7 @@ function useChartTip() {
   return { tipRef, handlers };
 }
 
-export default function Reports({ active, data, year, month, version }) {
+export default function Reports({ data, period, span, version }) {
   const boxRef = useRef();
   const width = useWidth(boxRef) - 40; // 20 px de respiro de cada lado do card
   const { tipRef, handlers } = useChartTip();
@@ -67,20 +68,21 @@ export default function Reports({ active, data, year, month, version }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const isMonth = period.kind === 'mes';
+  const year = period.start.getFullYear();
+  const month = period.start.getMonth();
 
-  // Busca os últimos 6 meses até o mês selecionado (sempre que os dados do mês recarregam)
+  // Vendo um mês só: busca os 6 meses até ele, para comparar. Nos outros períodos os dados já estão aqui.
   useEffect(() => {
-    if (!active) return;
+    if (!isMonth) return;
     let cancelled = false;
-    const months = [];
-    for (let i = 5; i >= 0; i--) months.push(new Date(year, month - i, 1));
-    const start = toISODate(months[0]);
-    const end = toISODate(new Date(year, month + 1, 1));
+    const start = new Date(year, month - 5, 1);
+    const range = { start: toISODate(start), end: toISODate(new Date(year, month + 1, 1)) };
     setLoading(true);
-    Promise.all([api.dailyExpenses.list({ start, end }), api.incomes.list({ start, end })])
+    Promise.all([api.dailyExpenses.list(range), api.incomes.list(range)])
       .then(([d, i]) => {
         if (cancelled) return;
-        setHistory({ d, i, months });
+        setHistory({ d, i, months: buckets(start, new Date(year, month + 1, 0), 'mes') });
         setError('');
       })
       .catch((err) => !cancelled && setError(err.message))
@@ -88,15 +90,18 @@ export default function Reports({ active, data, year, month, version }) {
     return () => {
       cancelled = true;
     };
-  }, [active, year, month, version, attempt]);
+  }, [isMonth, year, month, version, attempt]);
 
   let content = <Skeleton rows={2} tall />;
-  if (error) content = <ErrorState text={error} onRetry={() => setAttempt((n) => n + 1)} />;
-  else if (history && active) content = <Charts history={history} data={data} year={year} month={month} width={width} />;
+  if (isMonth && error) content = <ErrorState text={error} onRetry={() => setAttempt((n) => n + 1)} />;
+  else if (!isMonth || history) {
+    const shown = isMonth ? history : { d: data.daily, i: data.income, months: buckets(span.from, span.to, 'mes') };
+    content = <Charts history={shown} data={data} period={period} span={span} width={width} />;
+  }
 
   return (
     <>
-      <div ref={boxRef} className={`reports ${loading ? 'loading' : ''}`} {...handlers}>
+      <div ref={boxRef} className={`reports ${isMonth && loading ? 'loading' : ''}`} {...handlers}>
         {content}
       </div>
       <div ref={tipRef} className="chart-tip"></div>
@@ -104,88 +109,105 @@ export default function Reports({ active, data, year, month, version }) {
   );
 }
 
-function Charts({ history, data, year, month, width }) {
+const UNIT = {
+  dia: { by: 'por dia', head: 'Dia' },
+  semana: { by: 'por semana', head: 'Semana' },
+  mes: { by: 'por mês', head: 'Mês' },
+};
+const dm = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const totalIn = (list, field, b) => sum(list.filter((e) => e[field] >= b.from && e[field] <= b.to));
+
+function Charts({ history, data, period, span, width }) {
   const w = useWords();
-  const { months } = history;
+  const isMonth = period.kind === 'mes';
   const fixedExpTotal = sum(data.fixed.filter((f) => f.active));
   const fixedIncTotal = sum(data.fixedIncome.filter((f) => f.active));
-  const monthly = months.map((m) => {
-    const k = toISODate(m).slice(0, 7);
-    const gastos = fixedExpTotal + sum(history.d.filter((e) => e.spent_on.startsWith(k)));
-    const ganhos = fixedIncTotal + sum(history.i.filter((e) => e.received_on.startsWith(k)));
-    return { label: monthShort(m), gastos, ganhos, saldo: ganhos - gastos };
+  const monthly = history.months.map((m) => {
+    const share = isMonth ? 1 : monthsBetween(m.start, m.end);
+    const gastos = fixedExpTotal * share + totalIn(history.d, 'spent_on', m);
+    const ganhos = fixedIncTotal * share + totalIn(history.i, 'received_on', m);
+    return { label: monthShort(m.start), gastos, ganhos, saldo: ganhos - gastos };
   });
-  const monthName = monthLabel(year, month);
+  const name = periodLabel(period);
+  const here = isMonth ? 'neste mês' : 'neste período';
 
-  // Gastos por categoria (mês selecionado)
-  const ranked = categoryTotals(data);
+  // Rótulos do eixo: mostra só os que cabem sem encostar um no outro
+  const every = (n) => {
+    const step = Math.max(1, Math.ceil(46 / ((Math.max(280, width) - 58) / n)));
+    return (i) => i % step === 0;
+  };
+
+  // Gastos por categoria
+  const ranked = categoryTotals(data, span.fixedMonths);
   const catTotal = ranked.reduce((a, [, v]) => a + v, 0);
   const palette = [C.s1, C.s2, C.s3, C.s4, C.s5];
   const donutItems = ranked.slice(0, 5).map(([name, value], i) => ({ name, value, color: palette[i] }));
   const restValue = ranked.slice(5).reduce((a, [, v]) => a + v, 0);
   if (restValue > 0) donutItems.push({ name: `Outras (${ranked.length - 5})`, value: restValue, color: C.other });
 
-  // Por dia no mês selecionado
-  const N = daysInMonth(year, month);
-  const dayLabels = Array.from({ length: N }, (_, i) => String(i + 1));
-  const showDay = (i) => i === 0 || (i + 1) % 5 === 0;
-  const perDay = (list, dateField, filter = () => true) => {
-    const arr = new Array(N).fill(0);
-    list.filter(filter).forEach((e) => (arr[parseISODate(e[dateField]).getDate() - 1] += Number(e.amount)));
-    return arr;
-  };
-  const mm = pad(month + 1);
-  const dayName = (i) => `${pad(i + 1)}/${mm}`;
+  // Ao longo do período: por dia, por semana ou por mês, conforme o tamanho
+  const unit = isMonth ? 'dia' : bucketUnit({ start: span.from, end: span.to });
+  const slots = buckets(span.from, span.to, unit);
+  const slotName = (b) => (unit === 'dia' ? dm(b.start) : unit === 'mes' ? monthShort(b.start) : b.from === b.to ? dm(b.start) : `${dm(b.start)} a ${dm(b.end)}`);
+  const slotLabels = slots.map((b) => (isMonth ? String(b.start.getDate()) : unit === 'mes' ? monthShort(b.start) : dm(b.start)));
+  const showSlot = isMonth ? (i) => i === 0 || (i + 1) % 5 === 0 : every(slots.length);
   const nonZeroRows = (arr) =>
     arr
-      .map((v, i) => [dayName(i), v])
+      .map((v, i) => [slotName(slots[i]), v])
       .filter(([, v]) => v)
       .map(([d, v]) => [d, fmt(v)]);
 
-  const dailyArr = perDay(data.daily, 'spent_on');
-  const dailyTotal = dailyArr.reduce((a, b) => a + b, 0);
+  const dailyArr = slots.map((b) => totalIn(data.daily, 'spent_on', b));
+  const dailyTotal = sum(data.daily);
 
-  const uberArr = perDay(data.income, 'received_on', isUber);
-  const uberTotal = uberArr.reduce((a, b) => a + b, 0);
-  const uberDays = uberArr.filter((v) => v > 0).length;
+  const uberIncome = data.income.filter((e) => isUber(e) && Number(e.amount) > 0);
+  const uberArr = slots.map((b) => totalIn(uberIncome, 'received_on', b));
+  const uberTotal = sum(uberIncome);
+  const uberDays = new Set(uberIncome.map((e) => e.received_on)).size;
   const uberAvg = uberDays ? uberTotal / uberDays : 0;
 
   return (
     <>
-      <section className="tile report">
-        <h2 className="tile-title">Ganhos x gastos</h2>
-        <p className="sub">Últimos 6 meses (os fixos ativos contam em todos)</p>
-        <Legend items={[{ name: 'Ganhos', color: C.s1 }, { name: 'Gastos', color: C.s2 }]} />
-        <BarChart
-          width={width}
-          labels={monthly.map((m) => m.label)}
-          series={[
-            { name: 'Ganhos', color: C.s1, values: monthly.map((m) => m.ganhos) },
-            { name: 'Gastos', color: C.s2, values: monthly.map((m) => m.gastos) },
-          ]}
-          tips={monthly.map((m) => `${m.label}\nGanhos: ${fmt(m.ganhos)}\nGastos: ${fmt(m.gastos)}\nSaldo: ${fmt(m.saldo)}`)}
-          aria="Ganhos e gastos por mês"
-        />
-        <TableView head={['Mês', 'Ganhos', 'Gastos', 'Saldo']} rows={monthly.map((m) => [m.label, fmt(m.ganhos), fmt(m.gastos), fmt(m.saldo)])} />
-      </section>
+      {monthly.length > 1 && (
+        <>
+          <section className="tile report">
+            <h2 className="tile-title">Ganhos x gastos</h2>
+            <p className="sub">{isMonth ? 'Últimos 6 meses (os fixos ativos contam em todos)' : `${name}, com os fixos ativos`}</p>
+            <Legend items={[{ name: 'Ganhos', color: C.s1 }, { name: 'Gastos', color: C.s2 }]} />
+            <BarChart
+              width={width}
+              labels={monthly.map((m) => m.label)}
+              series={[
+                { name: 'Ganhos', color: C.s1, values: monthly.map((m) => m.ganhos) },
+                { name: 'Gastos', color: C.s2, values: monthly.map((m) => m.gastos) },
+              ]}
+              tips={monthly.map((m) => `${m.label}\nGanhos: ${fmt(m.ganhos)}\nGastos: ${fmt(m.gastos)}\nSaldo: ${fmt(m.saldo)}`)}
+              showLabel={every(monthly.length)}
+              aria="Ganhos e gastos por mês"
+            />
+            <TableView head={['Mês', 'Ganhos', 'Gastos', 'Saldo']} rows={monthly.map((m) => [m.label, fmt(m.ganhos), fmt(m.gastos), fmt(m.saldo)])} />
+          </section>
 
-      <section className="tile report">
-        <h2 className="tile-title">Saldo por mês</h2>
-        <p className="sub">Ganhos − gastos</p>
-        <Legend items={[{ name: 'Sobrou', color: C.pos }, { name: 'Faltou', color: C.neg }]} />
-        <BarChart
-          width={width}
-          labels={monthly.map((m) => m.label)}
-          series={[{ name: 'Saldo', color: (v) => (v >= 0 ? C.pos : C.neg), values: monthly.map((m) => m.saldo) }]}
-          tips={monthly.map((m) => `${m.label}\nSaldo: ${fmt(m.saldo)}`)}
-          valueLabels
-          aria="Saldo por mês"
-        />
-      </section>
+          <section className="tile report">
+            <h2 className="tile-title">Saldo por mês</h2>
+            <p className="sub">Ganhos − gastos</p>
+            <Legend items={[{ name: 'Sobrou', color: C.pos }, { name: 'Faltou', color: C.neg }]} />
+            <BarChart
+              width={width}
+              labels={monthly.map((m) => m.label)}
+              series={[{ name: 'Saldo', color: (v) => (v >= 0 ? C.pos : C.neg), values: monthly.map((m) => m.saldo) }]}
+              tips={monthly.map((m) => `${m.label}\nSaldo: ${fmt(m.saldo)}`)}
+              valueLabels={(Math.max(280, width) - 58) / monthly.length >= 40}
+              showLabel={every(monthly.length)}
+              aria="Saldo por mês"
+            />
+          </section>
+        </>
+      )}
 
       <section className="tile report">
         <h2 className="tile-title">Gastos por categoria</h2>
-        <p className="sub">{monthName}, fixos ativos e dia a dia</p>
+        <p className="sub">{name}, fixos ativos e dia a dia</p>
         {catTotal ? (
           <>
             <div className="donut-wrap">
@@ -207,54 +229,54 @@ function Charts({ history, data, year, month, width }) {
             />
           </>
         ) : (
-          <p className="muted">Sem gastos neste mês.</p>
+          <p className="muted">Sem gastos {here}.</p>
         )}
       </section>
 
       <section className="tile report">
-        <h2 className="tile-title">Gastos do dia a dia por dia</h2>
+        <h2 className="tile-title">Gastos do dia a dia {UNIT[unit].by}</h2>
         <p className="sub">
-          {monthName}, total de {fmt(dailyTotal)} (sem os fixos)
+          {name}, total de {fmt(dailyTotal)} (sem os fixos)
         </p>
         {dailyTotal ? (
           <>
             <BarChart
               width={width}
-              labels={dayLabels}
+              labels={slotLabels}
               series={[{ name: 'Gastos', color: C.s2, values: dailyArr }]}
-              tips={dailyArr.map((v, i) => `${dayName(i)}\nGastos: ${fmt(v)}`)}
-              showLabel={showDay}
+              tips={dailyArr.map((v, i) => `${slotName(slots[i])}\nGastos: ${fmt(v)}`)}
+              showLabel={showSlot}
               height={200}
-              aria="Gastos do dia a dia por dia do mês"
+              aria={`Gastos do dia a dia ${UNIT[unit].by}`}
             />
-            <TableView head={['Dia', 'Gastos']} rows={nonZeroRows(dailyArr)} />
+            <TableView head={[UNIT[unit].head, 'Gastos']} rows={nonZeroRows(dailyArr)} />
           </>
         ) : (
-          <p className="muted">Sem gastos do dia a dia neste mês.</p>
+          <p className="muted">Sem gastos do dia a dia {here}.</p>
         )}
       </section>
 
       <section className="tile report">
-        <h2 className="tile-title">Faturamento {w.inApp} por dia</h2>
+        <h2 className="tile-title">Faturamento {w.inApp} {UNIT[unit].by}</h2>
         <p className="sub">
-          {monthName}, {fmt(uberTotal)} em {uberDays} {uberDays === 1 ? 'dia' : 'dias'}
+          {name}, {fmt(uberTotal)} em {uberDays} {uberDays === 1 ? 'dia' : 'dias'}{unit !== 'dia' && uberDays > 0 && `, média de ${fmt(uberAvg)} por dia rodado`}
         </p>
         {uberTotal ? (
           <>
             <BarChart
               width={width}
-              labels={dayLabels}
+              labels={slotLabels}
               series={[{ name: w.app, color: C.s1, values: uberArr }]}
-              tips={uberArr.map((v, i) => `${dayName(i)}\n${w.app}: ${fmt(v)}`)}
-              showLabel={showDay}
+              tips={uberArr.map((v, i) => `${slotName(slots[i])}\n${w.app}: ${fmt(v)}`)}
+              showLabel={showSlot}
               height={200}
-              refLine={{ value: uberAvg, label: `média ${fmt(uberAvg)}/dia rodado` }}
-              aria={`Faturamento ${w.ofApp} por dia do mês`}
+              refLine={unit === 'dia' ? { value: uberAvg, label: `média ${fmt(uberAvg)}/dia rodado` } : null}
+              aria={`Faturamento ${w.ofApp} ${UNIT[unit].by}`}
             />
-            <TableView head={['Dia', 'Faturamento']} rows={nonZeroRows(uberArr)} />
+            <TableView head={[UNIT[unit].head, 'Faturamento']} rows={nonZeroRows(uberArr)} />
           </>
         ) : (
-          <p className="muted">Nenhum ganho {w.ofApp} lançado neste mês.</p>
+          <p className="muted">Nenhum ganho {w.ofApp} lançado {here}.</p>
         )}
       </section>
     </>

@@ -14,7 +14,8 @@ export function formatDay(iso) {
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   if (iso === toISODate(today)) return 'Hoje';
   if (iso === toISODate(yesterday)) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+  const year = d.getFullYear() === today.getFullYear() ? undefined : 'numeric';
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year });
 }
 
 // Helpers de mês (year, month 0-11)

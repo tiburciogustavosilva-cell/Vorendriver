@@ -37,7 +37,9 @@ Login e cadastro com o Vorn. No computador, a tela é dividida em duas. Depois d
 - O que foi digitado fica guardado como rascunho. Depois de salvar, o aviso mostra o lucro e quanto falta, com **Desfazer**.
 
 ### Resultados
-- **Resumo:** saldo do mês com ganhos e gastos, "Do faturamento ao lucro", "Quanto rende" (por km e por hora) e a semana passada.
+- **Período:** Este mês, 3 meses, Ano ou Personalizado (De/Até, no máximo 2 anos). Vale para as três partes. As setas andam para o período anterior ou seguinte.
+- **Fixos no período:** no mês contam inteiros; em 3 meses e no ano, uma vez por mês até o mês atual; no personalizado, proporcionais aos dias. Fora do mês, nada conta antes de começarem os lançamentos.
+- **Resumo:** saldo do período com ganhos e gastos, "Do faturamento ao lucro", "Quanto rende" (por km e por hora) e a semana passada.
 - **Lançamentos:** uma lista só, por dia, com os filtros Todos, Dias rodados, Gastos e Ganhos. Tocar num item abre a edição. O ganho e o combustível de um dia rodado são **um item só**: editar ou excluir age no dia inteiro.
 - **Gráficos:** ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento por dia. Todos têm "Ver em tabela".
 
@@ -73,7 +75,7 @@ São imagens 3D empilhadas em `web/src/components/home/Vehicle.jsx`: rua, sombra
 
 - **Carregando:** blocos no formato do conteúdo.
 - **Vazio:** explica o que vai aparecer ali e traz o botão para começar.
-- **Erro ao carregar um mês:** mensagem com "Tentar de novo".
+- **Erro ao carregar um período:** mensagem com "Tentar de novo".
 - **Excluir:** sempre pede confirmação, numa janela do próprio app (`ui/useConfirm.jsx`).
 - **Erro numa parte da tela:** o resto continua funcionando.
 

@@ -30,6 +30,7 @@ Sistema simples para controlar seus gastos:
   - **Etanol ou gasolina**: custo por km pelo consumo real do seu carro (km/l), que o sistema também estima pelos seus registros de km e combustível.
   - **Alugar ou financiar**: custo total e por mês no mesmo prazo, com juros, seguro, IPVA, manutenção, o que a entrada renderia e a revenda no fim.
 - **Contas (calendário)**: vencimentos e ganhos fixos dos próximos 30 dias, com aviso antecipado do tipo "nesse ritmo, vão faltar R$ 180 para o aluguel do dia 10".
+- **Período dos resultados**: este mês, 3 meses, ano ou datas personalizadas, no resumo, nos lançamentos e nos gráficos.
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.

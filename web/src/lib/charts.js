@@ -42,11 +42,11 @@ export function barPath(x, y0, y1, w, r) {
   return `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`;
 }
 
-// Soma por categoria: fixos ativos + gastos do dia a dia do mês
-export function categoryTotals(data) {
+// Soma por categoria: fixos ativos (uma vez por mês do período) + gastos do dia a dia
+export function categoryTotals(data, months = 1) {
   const totals = new Map();
   const add = (cat, v) => totals.set(cat, (totals.get(cat) || 0) + Number(v));
-  data.fixed.filter((f) => f.active).forEach((f) => add(f.category, f.amount));
+  data.fixed.filter((f) => f.active).forEach((f) => add(f.category, f.amount * months));
   data.daily.forEach((e) => add(e.category, e.amount));
-  return [...totals].sort((a, b) => b[1] - a[1]);
+  return [...totals].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 }

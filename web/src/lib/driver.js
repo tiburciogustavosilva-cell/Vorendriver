@@ -54,8 +54,12 @@ export function monthDriverStats({ logs, data, settings, maintRate, year, month 
   const N = daysInMonth(year, month);
   const current = isCurrentMonth(year, month);
   const elapsed = current ? new Date().getDate() : N;
-  const share = elapsed / N; // parte do mês já passada (custos mensais proporcionais)
+  // parte do mês já passada (custos mensais proporcionais)
+  return { current, elapsed, N, ...driverStats({ logs, data, settings, maintRate, share: elapsed / N }) };
+}
 
+// Os mesmos indicadores para qualquer período. share: quantos meses de custo mensal contam (1 = um mês inteiro)
+export function driverStats({ logs, data, settings, maintRate, share }) {
   const revenue = sum(data.income.filter(isUber));
   const fuel = sum(data.daily.filter(isFuel));
   const km = logs.reduce((a, l) => a + Number(l.km_total || 0), 0);
@@ -89,7 +93,6 @@ export function monthDriverStats({ logs, data, settings, maintRate, year, month 
     : null;
 
   return {
-    current, elapsed, N,
     revenue, fuel, km, hours, maintenanceReserve, maintenanceSpent,
     maintenanceBalance: maintenanceReserve - maintenanceSpent,
     depreciation, vehicle, vehicleFixed, vehicleDaily, profit,

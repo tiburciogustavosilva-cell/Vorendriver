@@ -16,7 +16,7 @@ const ADD = { todos: ['dia', 'Lançar'], dia: ['dia', 'Lançar dia'], gasto: ['g
 const num = (v, d = 0) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d });
 
 /**
- * Junta tudo do mês numa lista só. O ganho e o combustível de um dia rodado viram um item único:
+ * Junta tudo do período numa lista só. O ganho e o combustível de um dia rodado viram um item único:
  * editar ou excluir mexe no dia inteiro.
  */
 export function buildEntries(data, logs) {
@@ -73,13 +73,17 @@ function EntryItem({ entry, onOpen }) {
   );
 }
 
-/** Lançamentos do mês, por dia. Tocar num item abre o painel já em edição. */
-export default function EntriesList({ data, logs }) {
+const PAGE = 60; // dias mostrados por vez (um ano inteiro de uma vez pesa no celular)
+
+/** Lançamentos do período, por dia. Tocar num item abre o painel já em edição. */
+export default function EntriesList({ data, logs, isMonth }) {
   const { openSheet } = useNav();
   const [filter, setFilter] = useState('todos');
+  const [limit, setLimit] = useState(PAGE);
   const all = useMemo(() => buildEntries(data, logs), [data, logs]);
   const shown = filter === 'todos' ? all : all.filter((e) => e.kind === filter);
   const total = shown.reduce((a, e) => a + (e.kind === 'dia' && filter === 'dia' ? Number(e.log.revenue) : e.value), 0);
+  const days = groupByDate(shown, 'date');
   const [addType, addLabel] = ADD[filter];
   const open = (e) => openSheet(e.kind === 'dia' ? { type: 'dia', editLog: e.log } : { type: e.kind, editItem: e.item });
 
@@ -94,7 +98,7 @@ export default function EntriesList({ data, logs }) {
       </div>
       {!shown.length ? (
         <div className="tile">
-          <EmptyState title="Nada lançado aqui neste mês" text="Assim que você lançar, aparece nesta lista." action={addLabel} onAction={() => openSheet({ type: addType })} />
+          <EmptyState title={`Nada lançado aqui neste ${isMonth ? 'mês' : 'período'}`} text="Assim que você lançar, aparece nesta lista." action={addLabel} onAction={() => openSheet({ type: addType })} />
         </div>
       ) : (
         <>
@@ -110,7 +114,7 @@ export default function EntriesList({ data, logs }) {
               {addLabel}
             </button>
           </div>
-          {groupByDate(shown, 'date').map(([date, list]) => {
+          {days.slice(0, limit).map(([date, list]) => {
             const net = sum(list.map((e) => ({ amount: e.value })));
             return (
               <section className="tile day" key={date}>
@@ -124,6 +128,11 @@ export default function EntriesList({ data, logs }) {
               </section>
             );
           })}
+          {days.length > limit && (
+            <button type="button" className="btn soft block" onClick={() => setLimit((n) => n + PAGE)}>
+              Mostrar mais dias
+            </button>
+          )}
         </>
       )}
     </>

@@ -153,11 +153,21 @@ h1:focus, .sheet:focus { outline: none; }
 .segmented button.on { background: var(--surface); color: var(--ink); font-weight: 620; box-shadow: 0 1px 3px rgb(24 45 90 / .16); }
 .screen-tabs { position: sticky; top: calc(64px + var(--safe-t)); z-index: 5; }
 .month-picker { display: flex; align-items: center; justify-content: space-between; margin: -6px 0; }
+.period { display: flex; flex-direction: column; gap: 14px; }
+.period-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.period-dates > * { min-width: 0; margin: 0; }
+.period-dates .field-error { grid-column: 1 / -1; margin-top: 6px; }
+.month-picker .icon-btn:disabled { opacity: .3; }
 .month-picker strong { font-size: 18px; }
 .filters { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
 .filters button { flex-shrink: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 15px; font-weight: 560; }
 .filters button.on { background: var(--ink); color: #fff; box-shadow: none; }
+@media (max-width: 859px) {
+  /* As 4 opções de período cabem sem rolar, a partir de 360 px */
+  .period .filters { gap: 6px; }
+  .period .filters button { flex: 1 0 auto; padding: 0 8px; font-size: 14px; }
+}
 .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .chip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 0; border-radius: var(--r); background: var(--sunken); font-size: 15px; font-weight: 540; line-height: 1.2; text-align: left; }
 .chip .icon { color: var(--blue); }
@@ -529,7 +539,9 @@ details[open] > summary .icon { transform: rotate(180deg); }
   .app-main.narrow { max-width: 760px; margin-left: max(0px, calc((100% - 1080px) / 2)); }
   .screen-tabs { top: 84px; }
   .app-main:not(.narrow) .screen-tabs { align-self: flex-start; min-width: 440px; }
-  .month-picker { align-self: flex-start; gap: 8px; margin-left: -12px; }
+  .period { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .period-dates { grid-template-columns: 172px 172px; }
+  .month-picker { gap: 8px; margin: -6px -12px -6px 0; }
   .filters { margin: 0; padding: 2px 0; }
   .hero-body { padding: 24px; }
   .hero-mood { padding: 12px 24px; }

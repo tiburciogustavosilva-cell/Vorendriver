@@ -1,12 +1,11 @@
 import { fmt } from '../lib/format.js';
-import { maintenanceRatePerKm, monthDriverStats } from '../lib/driver.js';
+import { driverStats, maintenanceRatePerKm } from '../lib/driver.js';
 import { useWords } from '../hooks/useAuth.jsx';
 
 const num = (v, digits = 0) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: digits });
 
 /** Do faturamento ao lucro real: cada custo tira um pedaço da barra de cima. */
-function ProfitFlow({ s, w, maintRate }) {
-  const prop = s.current ? `proporcional a ${s.elapsed} de ${s.N} dias` : '';
+function ProfitFlow({ s, w, maintRate, prop }) {
   const costs = [
     { label: 'Combustível', value: s.fuel },
     { label: 'Reserva de manutenção', value: s.maintenanceReserve, hint: `${num(s.km)} km a R$ ${num(maintRate, 3)}/km` },
@@ -45,11 +44,13 @@ function ProfitFlow({ s, w, maintRate }) {
   );
 }
 
-// Lucro real e indicadores do mês selecionado (os dias rodados ficam em Lançamentos)
-export default function DriverStats({ logs, data, settings, maintItems, year, month }) {
+// Lucro real e indicadores do período selecionado (os dias rodados ficam em Lançamentos)
+export default function DriverStats({ logs, data, settings, maintItems, period, span }) {
   const w = useWords();
   const maintRate = maintenanceRatePerKm(maintItems);
-  const s = monthDriverStats({ logs, data, settings, maintRate, year, month });
+  const s = driverStats({ logs, data, settings, maintRate, share: span.elapsedMonths });
+  const days = `${span.days} ${span.days === 1 ? 'dia' : 'dias'}`;
+  const prop = period.kind !== 'mes' ? `proporcional a ${days}` : span.hasToday ? `proporcional a ${span.days} de ${period.end.getDate()} dias` : '';
   const missing = [s.revenuePerKm == null && 'o km', s.revenuePerHour == null && 'as horas', s.emptyShare == null && `o km ${w.empty}`].filter(Boolean);
   const stat = (label, value, bad) =>
     value != null && (
@@ -66,7 +67,7 @@ export default function DriverStats({ logs, data, settings, maintItems, year, mo
         <h2 id="lucro-real" className="tile-title">
           Do faturamento ao lucro
         </h2>
-        <ProfitFlow s={s} w={w} maintRate={maintRate} />
+        <ProfitFlow s={s} w={w} maintRate={maintRate} prop={prop} />
         <p className="muted small">
           Reserva de manutenção: separou {fmt(s.maintenanceReserve)}, gastou {fmt(s.maintenanceSpent)}, saldo{' '}
           <strong className={s.maintenanceBalance < 0 ? 'negative' : ''}>{fmt(s.maintenanceBalance)}</strong>.

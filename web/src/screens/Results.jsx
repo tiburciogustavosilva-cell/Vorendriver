@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { monthLabel } from '../lib/format.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { parseISODate } from '../lib/format.js';
+import { isInPeriod, periodOf, periodSpan } from '../lib/period.js';
 import { useData } from '../data/DataProvider.jsx';
-import { useMonthView } from '../data/useMonthView.js';
+import { usePeriodView } from '../data/usePeriodView.js';
 import { useNav } from '../nav/router.jsx';
 import Icon from '../nav/Icon.jsx';
 import { Segmented } from '../ui/Field.jsx';
 import { ErrorState, Skeleton } from '../ui/States.jsx';
+import PeriodPicker from '../components/PeriodPicker.jsx';
 import SummaryCards from '../components/SummaryCards.jsx';
 import DriverStats from '../components/DriverStats.jsx';
 import EntriesList from '../components/EntriesList.jsx';
@@ -18,50 +20,39 @@ const PARTS = [
   { value: 'graficos', label: 'Gráficos' },
 ];
 
-// O mês escolhido em Resultados fica guardado enquanto o app está aberto
-let lastYm = null;
+// O período escolhido em Resultados fica guardado enquanto o app está aberto
+let lastPeriod = null;
 
-/** Resultados: o único lugar com seletor de mês. Resumo, lançamentos e gráficos. */
+/** Resultados: o único lugar com seletor de período. Resumo, lançamentos e gráficos. */
 export default function Results() {
   const { nav, go } = useNav();
   const cur = useData();
-  const [ym, setYm] = useState(() => lastYm || { year: cur.year, month: cur.month });
-  lastYm = ym;
-  const view = useMonthView(ym.year, ym.month);
+  const [period, setPeriod] = useState(() => lastPeriod || periodOf('mes'));
+  lastPeriod = period;
+  const view = usePeriodView(period);
+  const span = useMemo(() => periodSpan(period, view.data), [period, view.data]);
   const weeklyRef = useRef();
   const part = nav.parte;
 
   useEffect(() => {
     if (nav.foco === 'semana' && part === 'resumo') {
-      setYm({ year: cur.year, month: cur.month });
+      setPeriod(periodOf('mes'));
       setTimeout(() => weeklyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     }
-  }, [nav.foco, part, cur.year, cur.month]);
+  }, [nav.foco, part]);
 
-  const changeMonth = (delta) => {
-    const d = new Date(ym.year, ym.month + delta, 1);
-    setYm({ year: d.getFullYear(), month: d.getMonth() });
-  };
-  // Lançamento salvo com data em outro mês: mostra aquele mês
+  // Lançamento salvo com data fora do período: mostra o mês dele
   const seen = useRef(cur.saved);
   useEffect(() => {
     if (!cur.saved || cur.saved === seen.current) return;
     seen.current = cur.saved;
-    const [y, m] = cur.saved.date.split('-').map(Number);
-    setYm((x) => (x.year === y && x.month === m - 1 ? x : { year: y, month: m - 1 }));
+    const { date } = cur.saved;
+    setPeriod((p) => (isInPeriod(date, p) ? p : periodOf('mes', parseISODate(date))));
   }, [cur.saved]);
 
   return (
     <div className="app-screen">
-      <div className="month-picker" role="group" aria-label="Mês">
-        <button type="button" className="icon-btn" onClick={() => changeMonth(-1)} aria-label="Mês anterior">
-          <Icon name="left" />
-        </button>
-        <strong aria-live="polite">{monthLabel(ym.year, ym.month)}</strong>
-        <button type="button" className="icon-btn" onClick={() => changeMonth(1)} aria-label="Próximo mês">
-          <Icon name="right" />
-        </button>
-      </div>
+      <PeriodPicker period={period} onChange={setPeriod} />
       <Segmented label="Parte de Resultados" className="screen-tabs" options={PARTS} value={part} onChange={(p) => go({ tela: 'resultados', parte: p })} />
 
       {view.error ? (
@@ -70,14 +61,14 @@ export default function Results() {
         <Skeleton rows={3} tall />
       ) : part === 'resumo' ? (
         <>
-          <SummaryCards data={view.data} year={ym.year} month={ym.month} />
+          <SummaryCards data={view.data} period={period} span={span} />
           <DriverStats
             logs={view.logs}
             data={view.data}
             settings={cur.driver.settings}
             maintItems={cur.driver.maintItems}
-            year={ym.year}
-            month={ym.month}
+            period={period}
+            span={span}
           />
           {view.isCurrent && cur.driver.stats?.weeks && (
             <section className="tile" ref={weeklyRef} id="resumo-semana">
@@ -87,9 +78,9 @@ export default function Results() {
           )}
         </>
       ) : part === 'lancamentos' ? (
-        <EntriesList data={view.data} logs={view.logs} />
+        <EntriesList data={view.data} logs={view.logs} isMonth={period.kind === 'mes'} />
       ) : (
-        <Reports active data={view.data} year={ym.year} month={ym.month} version={view.version} />
+        <Reports data={view.data} period={period} span={span} version={view.version} />
       )}
     </div>
   );
