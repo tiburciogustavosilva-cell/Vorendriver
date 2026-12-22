@@ -34,6 +34,7 @@ export const auth = {
   me: () => request('GET', '/auth/me').then((r) => r.user),
   login: (email, password) => request('POST', '/auth/login', { email, password }).then((r) => r.user),
   register: (email, password) => request('POST', '/auth/register', { email, password }).then((r) => r.user),
+  setProfession: (profession) => request('PUT', '/auth/profession', { profession }).then((r) => r.user),
   logout: () => request('POST', '/auth/logout'),
 };
 

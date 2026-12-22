@@ -28,9 +28,9 @@ export function Field({ label, hint, error, children, optional }) {
 }
 
 // Valor em R$: teclado numérico com vírgula, aceita "1.234,56"
-export function MoneyInput({ value, onChange, autoFocus, placeholder = '0,00', ...props }) {
+export function MoneyInput({ value, onChange, autoFocus, placeholder = '0,00', big = false, ...props }) {
   return (
-    <div className="money-input">
+    <div className={`money-input ${big ? 'big' : ''}`}>
       <span aria-hidden="true">R$</span>
       <input
         type="text"
@@ -83,5 +83,21 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
         </button>
       ))}
     </div>
+  );
+}
+
+// Liga/desliga com texto ao lado
+export function Toggle({ label, hint, checked, onChange, disabled }) {
+  return (
+    <label className="toggle">
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <span className="switch">
+        <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        <i aria-hidden="true" />
+      </span>
+    </label>
   );
 }

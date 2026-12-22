@@ -1,4 +1,4 @@
-# 💰 Controle Financeiro
+# Voren Driver
 
 Sistema simples para controlar seus gastos:
 
@@ -32,6 +32,7 @@ Sistema simples para controlar seus gastos:
 - **Contas (calendário)**: vencimentos e ganhos fixos dos próximos 30 dias, com aviso antecipado do tipo "nesse ritmo, vão faltar R$ 180 para o aluguel do dia 10".
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
+- **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 
 ## Arquitetura
@@ -53,8 +54,8 @@ Navegador ──► web/ (React + Vite, porta 5173)
 | `server/db/schema.sql` | Tabelas do banco |
 | `server/scripts/import-supabase.js` | Importa os dados antigos do Supabase |
 | `web/` | Front-end React (telas, cálculos da meta e gráficos) |
+| `docs/UX-atual.md` | Telas, navegação e regras de aparência |
 | `web/public/sw.js`, `web/public/manifest.webmanifest` | Service worker (recebe as notificações) e dados para instalar o app |
-| `web/scripts/make-icons.mjs` | Gera os ícones do app em `web/public/icons/` (`node web/scripts/make-icons.mjs`) |
 
 A segurança fica na API: toda consulta é filtrada pelo usuário logado. O front-end nunca acessa o banco diretamente.
 
@@ -94,10 +95,10 @@ O servidor confere a cada minuto quem já chegou no horário escolhido e envia *
 3. **Meta batida.**
 4. **Resumo semanal**, uma vez por semana, se você rodou na semana anterior.
 
-A notificação não mostra valores em R$. Ao tocar nela, o app abre na tela certa (contas, Uber ou resumo da semana). Os avisos de conta também aparecem dentro do app, na tela inicial e na aba Contas.
+A notificação não mostra valores em R$. Ao tocar nela, o app abre na tela certa (contas, Uber ou resumo da semana). Os avisos de conta também aparecem dentro do app, no Início e em Contas.
 
 **Configuração**
-- Em **Tela inicial → 🔔 Notificações** você escolhe o horário, o fuso (o padrão é America/Sao_Paulo), os tipos de aviso e as folgas, ou desliga tudo. Cada aparelho é ativado separadamente.
+- Em **Mais → Notificações** você escolhe o horário, o fuso (o padrão é America/Sao_Paulo), os tipos de aviso e as folgas, ou desliga tudo. Cada aparelho é ativado separadamente.
 - O pedido de permissão só aparece depois do primeiro lançamento, num botão que explica para que servem os avisos.
 
 **Chaves VAPID**
@@ -145,6 +146,7 @@ Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
 |---|---|---|
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Cadastro, login e saída |
 | GET | `/auth/me` | Usuário logado (ou `null`) |
+| PUT | `/auth/profession` | Escolhe a profissão: `motorista` ou `motoboy` |
 | GET | `/daily-expenses?start=&end=`, `/incomes?start=&end=` | Lançamentos com data no período (`start` ≤ data < `end`) |
 | GET | `/fixed-expenses`, `/fixed-incomes` | Lançamentos mensais |
 | POST / PATCH / DELETE | `/<recurso>` e `/<recurso>/:id` | Criar, alterar (inclui `{ "active": false }`) e excluir |

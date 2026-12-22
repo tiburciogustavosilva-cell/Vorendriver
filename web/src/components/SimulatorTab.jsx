@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client.js';
 import { fmt } from '../lib/format.js';
-import { WEEKDAYS, maintenanceRatePerKm } from '../lib/driver.js';
+import { maintenanceRatePerKm } from '../lib/driver.js';
 import { HORIZON_DAYS, computeDynamicGoal } from '../lib/uberGoal.js';
 import { compareFuels, realConsumption, rentVsFinance } from '../lib/simulate.js';
+import { useWords } from '../hooks/useAuth.jsx';
 import { useToast } from '../hooks/useToast.jsx';
+import DayPicks from '../ui/DayPicks.jsx';
+import { Segmented } from '../ui/Field.jsx';
 
 const num = (v, d = 2) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const perKm = (v) => `R$ ${num(v, 3)}/km`;
-const signed = (v) => (Math.abs(v) < 0.005 ? '—' : `${v > 0 ? '+' : '−'} ${fmt(Math.abs(v))}`);
+const signed = (v) => (Math.abs(v) < 0.005 ? 'igual' : `${v > 0 ? '+' : '−'} ${fmt(Math.abs(v))}`);
 const toNum = (v) => Number(String(v).replace(',', '.')) || 0;
 
 // ---------------------------------------------------------------
@@ -42,20 +45,21 @@ function WhatIf({ inputs, goal }) {
   ];
 
   return (
-    <section className="sim-card">
-      <h3 className="form-title">🔮 E se...?</h3>
+    <section className="tile sim">
+      <h2 className="tile-title">E se...?</h2>
       <div className="sim-presets">
-        <button className="btn ghost" onClick={() => setFuelPct('10')}>
+        <button type="button" className="btn soft" onClick={() => setFuelPct('10')}>
           Gasolina +10%
         </button>
-        <button className="btn ghost" onClick={() => setFuelPct('20')}>
+        <button type="button" className="btn soft" onClick={() => setFuelPct('20')}>
           Gasolina +20%
         </button>
-        <button className="btn ghost" onClick={() => setDaysOff((x) => (x.includes(0) ? x : [...x, 0]))}>
+        <button type="button" className="btn soft" onClick={() => setDaysOff((x) => (x.includes(0) ? x : [...x, 0]))}>
           Folgar domingo
         </button>
         <button
-          className="btn ghost"
+          type="button"
+          className="btn soft"
           onClick={() => {
             setFuelPct('0');
             setDaysOff(current);
@@ -70,44 +74,33 @@ function WhatIf({ inputs, goal }) {
           <input type="number" step="1" inputMode="decimal" value={fuelPct} onChange={(e) => setFuelPct(e.target.value)} />
         </label>
       </div>
-      <div className="weekday-picks">
-        {WEEKDAYS.map((name, d) => (
-          <label key={d} className={daysOff.includes(d) ? 'on' : ''}>
-            <input type="checkbox" checked={daysOff.includes(d)} onChange={() => toggle(d)} />
-            {name}
-          </label>
-        ))}
-        <span className="muted small">folgas na simulação</span>
-      </div>
+      <p className="field-label">Folgas na simulação</p>
+      <DayPicks label="Folgas na simulação" value={daysOff} onToggle={toggle} />
       {allOff ? (
-        <p className="msg error">Deixe pelo menos um dia de trabalho.</p>
+        <p className="danger-text">Deixe pelo menos um dia de trabalho.</p>
       ) : (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th></th>
-              <th>Hoje</th>
-              <th>Simulado</th>
-              <th>Diferença</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, a, b, worseIfUp, isCount]) => {
-              const diff = b - a;
-              const bad = worseIfUp ? diff > 0.005 : diff < -0.005;
-              return (
-                <tr key={label}>
-                  <td>{label}</td>
-                  <td>{isCount ? a : fmt(a)}</td>
-                  <td>{isCount ? b : fmt(b)}</td>
-                  <td className={Math.abs(diff) < 0.005 ? '' : bad ? 'negative' : 'positive'}>
-                    {isCount ? (diff ? `${diff > 0 ? '+' : ''}${diff}` : '—') : signed(diff)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <dl className="rows compare">
+          {rows.map(([label, a, b, worseIfUp, isCount]) => {
+            const diff = b - a;
+            const same = Math.abs(diff) < 0.005;
+            const bad = worseIfUp ? diff > 0 : diff < 0;
+            const show = (v) => (isCount ? v : fmt(v));
+            return (
+              <div key={label}>
+                <dt>
+                  {label}
+                  <small>hoje {show(a)}</small>
+                </dt>
+                <dd>
+                  {show(b)}
+                  <small className={same ? '' : bad ? 'negative' : 'positive'}>
+                    {same ? 'igual' : isCount ? `${diff > 0 ? '+' : '−'} ${Math.abs(diff)}` : signed(diff)}
+                  </small>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
       )}
       <p className="muted small">
         A simulação usa os mesmos dados da meta (contas, saldo, ritmo dos últimos 30 dias) e muda só o combustível e as folgas. Nada é
@@ -121,6 +114,7 @@ function WhatIf({ inputs, goal }) {
 //  Etanol ou gasolina (consumo real)
 // ---------------------------------------------------------------
 function FuelChoice({ settings, onSaved, recentLogs, kmPerDay, workDays30 }) {
+  const w = useWords();
   const toast = useToast();
   const toForm = (s) => ({
     fuel_type: s.fuel_type || 'gasolina',
@@ -169,10 +163,10 @@ function FuelChoice({ settings, onSaved, recentLogs, kmPerDay, workDays30 }) {
   };
 
   return (
-    <section className="sim-card">
-      <h3 className="form-title">⛽ Etanol ou gasolina?</h3>
+    <section className="tile sim">
+      <h2 className="tile-title">Etanol ou gasolina?</h2>
       <p className="muted small">
-        Pelo consumo real do <strong>seu</strong> carro: custo por km = preço do litro ÷ km por litro. Para medir: encha o tanque, zere o
+        Pelo consumo real <strong>{w.ofVehicle}</strong>: custo por km = preço do litro ÷ km por litro. Para medir: encha o tanque, zere o
         hodômetro, rode, encha de novo e divida os km pelos litros.
       </p>
       <div className="row">
@@ -207,8 +201,8 @@ function FuelChoice({ settings, onSaved, recentLogs, kmPerDay, workDays30 }) {
       {real ? (
         <p className="small">
           Pelos seus registros dos últimos 30 dias ({num(real.km, 0)} km, {fmt(real.liters * priceUsing)} de combustível), com {using} a{' '}
-          {fmt(priceUsing)}, seu carro fez cerca de <strong>{num(real.kml, 1)} km/l</strong>.{' '}
-          <button type="button" className="btn ghost" onClick={useReal}>
+          {fmt(priceUsing)}, {w.yourVehicle} fez cerca de <strong>{num(real.kml, 1)} km/l</strong>.{' '}
+          <button type="button" className="btn soft" onClick={useReal}>
             Usar esse consumo
           </button>
         </p>
@@ -219,11 +213,11 @@ function FuelChoice({ settings, onSaved, recentLogs, kmPerDay, workDays30 }) {
       )}
 
       {cmp ? (
-        <div className="goal-alt">
+        <div className="note">
           <strong>{cmp.best === 'etanol' ? 'Etanol compensa' : 'Gasolina compensa'}</strong>: {perKm(cmp.perKmGas)} com gasolina x{' '}
           {perKm(cmp.perKmEthanol)} com etanol. Economia de <strong>{fmt(cmp.savingPerMonth)}/mês</strong> ({num(kmPerMonth, 0)} km por mês).
           <br />
-          Para o seu carro, o etanol compensa até <strong>{fmt(cmp.breakEvenEthanolPrice)}</strong> o litro ({num(cmp.breakEvenRatio * 100, 0)}%
+          Para {w.theVehicle}, o etanol compensa até <strong>{fmt(cmp.breakEvenEthanolPrice)}</strong> o litro ({num(cmp.breakEvenRatio * 100, 0)}%
           do preço da gasolina; a "regra dos 70%" é só uma média). Hoje a relação é {num(cmp.priceRatio * 100, 0)}%.
           {cmp.best !== using && (
             <>
@@ -270,6 +264,7 @@ function loadRF(settings) {
 }
 
 function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
+  const w = useWords();
   const [f, setF] = useState(() => loadRF(settings));
   useEffect(() => localStorage.setItem(RF_KEY, JSON.stringify(f)), [f]);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -297,10 +292,10 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
   );
 
   return (
-    <section className="sim-card">
-      <h3 className="form-title">🚗 Alugar ou financiar?</h3>
+    <section className="tile sim">
+      <h2 className="tile-title">Alugar ou financiar {w.theVehicle}?</h2>
       <p className="muted small">Edite com os valores da sua proposta. A comparação é no mesmo prazo do financiamento.</p>
-      <h4>Alugar</h4>
+      <h3>Alugar</h3>
       <div className="row">
         {field('rentPerWeek', 'Aluguel por semana (R$)', '1')}
         <label className="check">
@@ -312,9 +307,9 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
           inclui seguro
         </label>
       </div>
-      <h4>Financiar</h4>
+      <h3>Financiar</h3>
       <div className="row">
-        {field('carPrice', 'Preço do carro (R$)', '100')}
+        {field('carPrice', `Preço ${w.ofVehicle} (R$)`, '100')}
         {field('downPayment', 'Entrada (R$)', '100')}
         {field('months', 'Prazo (meses)', '1')}
       </div>
@@ -332,7 +327,8 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
         aplicado.
       </p>
 
-      <table className="data-table">
+      <div className="table-scroll">
+          <table className="data-table">
         <thead>
           <tr>
             <th>Em {r.n} meses</th>
@@ -353,12 +349,12 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
           </tr>
           <tr>
             <td>Entrada + o que ela deixaria de render</td>
-            <td>—</td>
+            <td>não tem</td>
             <td>{fmt(toNum(f.downPayment) + r.opportunity)}</td>
           </tr>
           <tr>
             <td>Valor de revenda no fim (desconta do custo)</td>
-            <td>—</td>
+            <td>não tem</td>
             <td className="positive">− {fmt(r.resale)}</td>
           </tr>
           <tr className="total">
@@ -372,15 +368,16 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
             <td>{fmt(r.financePerMonth)}</td>
           </tr>
         </tbody>
-      </table>
-      <div className="goal-alt">
+        </table>
+      </div>
+      <div className="note">
         <strong>{r.best === 'financiar' ? 'Financiar' : 'Alugar'} sai mais barato</strong>: {fmt(r.difference)} a menos em {r.n} meses (
         {fmt(r.difference / r.n)}/mês, cerca de {fmt(perDayDiff)} por dia de trabalho na meta).
         {r.best === 'financiar' && r.financeCashPerMonth > r.rentPerMonth && (
           <>
             {' '}
             Mas, durante o financiamento, sai {fmt(r.financeCashPerMonth - r.rentPerMonth)}/mês a mais do bolso: a vantagem só aparece
-            quando você vende o carro.
+            quando você vende {w.theVehicle}.
           </>
         )}
       </div>
@@ -388,22 +385,30 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
   );
 }
 
+const TOOLS = [
+  { value: 'ese', label: 'E se...?' },
+  { value: 'combustivel', label: 'Combustível' },
+  { value: 'veiculo', label: 'Alugar ou financiar' },
+];
+
 export default function SimulatorTab({ inputs, goal, driver }) {
-  if (!goal)
-    return <div className="goal-alt">O simulador usa a meta do mês atual. Volte para o mês atual para simular.</div>;
+  const [tool, setTool] = useState('ese');
   const maintRate = maintenanceRatePerKm(driver.maintItems);
   const maintenancePerMonth = maintRate * goal.pace.kmPerDay * goal.workDaysHorizon;
   return (
     <>
-      <WhatIf inputs={inputs} goal={goal} />
-      <FuelChoice
-        settings={driver.settings}
-        onSaved={driver.setSettings}
-        recentLogs={driver.recent.logs}
-        kmPerDay={goal.pace.kmPerDay}
-        workDays30={goal.workDaysHorizon}
-      />
-      <RentOrFinance settings={driver.settings} maintenancePerMonth={maintenancePerMonth} workDays30={goal.workDaysHorizon} />
+      <Segmented label="Simulação" value={tool} onChange={setTool} options={TOOLS} />
+      {tool === 'ese' && <WhatIf inputs={inputs} goal={goal} />}
+      {tool === 'combustivel' && (
+        <FuelChoice
+          settings={driver.settings}
+          onSaved={driver.setSettings}
+          recentLogs={driver.recent.logs}
+          kmPerDay={goal.pace.kmPerDay}
+          workDays30={goal.workDaysHorizon}
+        />
+      )}
+      {tool === 'veiculo' && <RentOrFinance settings={driver.settings} maintenancePerMonth={maintenancePerMonth} workDays30={goal.workDaysHorizon} />}
     </>
   );
 }

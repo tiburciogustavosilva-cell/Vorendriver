@@ -1,46 +1,52 @@
 import { fmt, parseISODate } from '../../lib/format.js';
 import { WEEKDAYS } from '../../lib/driver.js';
+import { useWords } from '../../hooks/useAuth.jsx';
+import Icon from '../../nav/Icon.jsx';
 
 const dm = (iso) => parseISODate(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const dayName = (iso) => `${WEEKDAYS[parseISODate(iso).getDay()].toLowerCase()}, ${dm(iso)}`;
 
-// Resumo semanal: lucro na Uber (faturamento − combustível − manutenção), melhor dia e comparação
+// Resumo semanal: lucro (faturamento − combustível − manutenção), melhor dia e comparação
 export default function WeeklySummary({ weeks }) {
+  const w = useWords();
   if (!weeks) return null;
   const { last, previous, current, change } = weeks;
   const diff = last.profit - previous.profit;
+  const compared = change != null ? `${Math.abs(Math.round(change * 100))}%` : fmt(Math.abs(diff));
 
   return (
     <div className="weekly">
-      <div className="stat-grid">
-        <div className="stat">
-          <span className="label">
-            Semana passada ({dm(last.from)} a {dm(last.to)})
-          </span>
-          <strong className={last.profit < 0 ? 'negative' : ''}>{fmt(last.profit)}</strong>
-          <span className="hint">
-            lucro em {last.daysWorked} {last.daysWorked === 1 ? 'dia rodado' : 'dias rodados'}
-          </span>
-        </div>
-        <div className="stat">
-          <span className="label">Melhor dia</span>
-          <strong>{last.bestDay ? fmt(last.bestDay.profit) : '—'}</strong>
-          <span className="hint">{last.bestDay ? `${dayName(last.bestDay.day)} · faturou ${fmt(last.bestDay.revenue)}` : 'sem dias rodados'}</span>
-        </div>
-        <div className={`stat ${diff < 0 && previous.daysWorked ? 'neg' : ''}`}>
-          <span className="label">Comparado à semana anterior</span>
-          <strong>
-            {!previous.daysWorked ? '—' : change != null ? `${change >= 0 ? '+' : ''}${Math.round(change * 100)}%` : `${diff >= 0 ? '+' : '−'} ${fmt(Math.abs(diff))}`}
-          </strong>
-          <span className="hint">
-            {previous.daysWorked ? `${diff >= 0 ? '+' : '−'} ${fmt(Math.abs(diff))} (antes: ${fmt(previous.profit)})` : 'sem dados da semana anterior'}
-          </span>
-        </div>
-      </div>
-      <p className="muted small">
-        Esta semana até agora: {fmt(current.profit)} de lucro em {current.daysWorked} {current.daysWorked === 1 ? 'dia' : 'dias'}. Lucro aqui =
-        faturamento na Uber − combustível − reserva de manutenção (sem contas fixas).
+      <p className="label">
+        Lucro de {dm(last.from)} a {dm(last.to)}
       </p>
+      <strong className={`big ${last.profit < 0 ? 'negative' : ''}`}>{fmt(last.profit)}</strong>
+      {previous.daysWorked > 0 && (
+        <p className={`trend ${diff < 0 ? 'danger-text' : 'ok-text'}`}>
+          <Icon name={diff < 0 ? 'down-trend' : 'up'} size={20} weight="bold" />
+          {compared} {diff < 0 ? 'a menos' : 'a mais'} que na semana anterior ({fmt(previous.profit)})
+        </p>
+      )}
+      <dl className="rows">
+        <div>
+          <dt>Dias rodados</dt>
+          <dd>{last.daysWorked}</dd>
+        </div>
+        {last.bestDay && (
+          <div>
+            <dt>
+              Melhor dia<small>{dayName(last.bestDay.day)}, faturou {fmt(last.bestDay.revenue)}</small>
+            </dt>
+            <dd>{fmt(last.bestDay.profit)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>
+            Esta semana até agora<small>{current.daysWorked} {current.daysWorked === 1 ? 'dia rodado' : 'dias rodados'}</small>
+          </dt>
+          <dd>{fmt(current.profit)}</dd>
+        </div>
+      </dl>
+      <p className="muted small">Aqui o lucro é o faturamento {w.inApp} menos combustível e reserva de manutenção, sem as contas fixas.</p>
     </div>
   );
 }

@@ -1,149 +1,95 @@
-import { api } from '../api/client.js';
-import { fmt, formatDay } from '../lib/format.js';
+import { fmt } from '../lib/format.js';
 import { maintenanceRatePerKm, monthDriverStats } from '../lib/driver.js';
-import { useToast } from '../hooks/useToast.jsx';
+import { useWords } from '../hooks/useAuth.jsx';
 
-const money2 = (v) => (v == null ? '—' : fmt(v));
 const num = (v, digits = 0) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: digits });
 
-function Stat({ label, value, hint, tone }) {
+/** Do faturamento ao lucro real: cada custo tira um pedaço da barra de cima. */
+function ProfitFlow({ s, w, maintRate }) {
+  const prop = s.current ? `proporcional a ${s.elapsed} de ${s.N} dias` : '';
+  const costs = [
+    { label: 'Combustível', value: s.fuel },
+    { label: 'Reserva de manutenção', value: s.maintenanceReserve, hint: `${num(s.km)} km a R$ ${num(maintRate, 3)}/km` },
+    { label: `Depreciação ${w.ofVehicle}`, value: s.depreciation, hint: prop },
+    { label: 'Parcela, aluguel e seguro', value: s.vehicle, hint: s.vehicleFixed ? prop : 'categoria Veículo' },
+  ];
+  const share = (v) => (s.revenue > 0 ? Math.max(0, Math.min(100, (v / s.revenue) * 100)) : 0);
+  let left = 100;
   return (
-    <div className={`stat ${tone || ''}`}>
-      <span className="label">{label}</span>
-      <strong>{value}</strong>
-      {hint && <span className="hint">{hint}</span>}
-    </div>
+    <ul className="flow">
+      <li>
+        <span>Faturou {w.inApp}</span>
+        <strong>{fmt(s.revenue)}</strong>
+        {s.revenue > 0 && <i style={{ width: '100%' }} className="in" />}
+      </li>
+      {costs.map((c) => {
+        const size = Math.min(share(c.value), left);
+        left -= size;
+        return (
+          <li key={c.label}>
+            <span>
+              {c.label}
+              {c.hint && <small>{c.hint}</small>}
+            </span>
+            <strong>{c.value > 0 ? `− ${fmt(c.value)}` : fmt(0)}</strong>
+            {size > 0 && <i style={{ width: `${size}%`, marginLeft: `${left}%` }} className="out" />}
+          </li>
+        );
+      })}
+      <li className="total">
+        <span>Lucro real</span>
+        <strong className={s.profit < 0 ? 'negative' : 'positive'}>{fmt(s.profit)}</strong>
+        {s.profit > 0 && <i style={{ width: `${left}%` }} className="profit" />}
+      </li>
+    </ul>
   );
 }
 
-// Indicadores, lucro real e dias rodados do mês selecionado
-export default function DriverStats({ logs, data, settings, maintItems, year, month, onDeleted }) {
-  const toast = useToast();
+// Lucro real e indicadores do mês selecionado (os dias rodados ficam em Lançamentos)
+export default function DriverStats({ logs, data, settings, maintItems, year, month }) {
+  const w = useWords();
   const maintRate = maintenanceRatePerKm(maintItems);
   const s = monthDriverStats({ logs, data, settings, maintRate, year, month });
-  const prop = s.current ? ` (proporcional: ${s.elapsed} de ${s.N} dias)` : '';
-  const needKm = 'lance o km do dia';
-  const needHours = 'lance as horas do dia';
-
-  const remove = async (log) => {
-    if (!confirm(`Excluir o dia ${formatDay(log.date)} (${fmt(log.revenue)})?\nO ganho e o combustível desse registro também serão excluídos.`))
-      return;
-    try {
-      await api.uber.removeDay(log.id);
-      toast('Dia excluído.', 'ok');
-      onDeleted();
-    } catch (err) {
-      toast('Erro ao excluir: ' + err.message, 'error');
-    }
-  };
+  const missing = [s.revenuePerKm == null && 'o km', s.revenuePerHour == null && 'as horas', s.emptyShare == null && `o km ${w.empty}`].filter(Boolean);
+  const stat = (label, value, bad) =>
+    value != null && (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd className={bad ? 'negative' : ''}>{value}</dd>
+      </div>
+    );
+  const money = (v) => (v == null ? null : fmt(v));
 
   return (
-    <section className="driver-stats">
-      <h3 className="form-title">📈 Desempenho no mês</h3>
-      <div className="stat-grid">
-        <Stat label="Ganho por km" value={money2(s.revenuePerKm)} hint={s.revenuePerKm == null ? needKm : `${num(s.km)} km rodados`} />
-        <Stat label="Custo por km" value={money2(s.costPerKm)} hint={s.costPerKm == null ? needKm : 'combustível, manutenção, carro'} />
-        <Stat
-          label="Lucro por km"
-          value={money2(s.profitPerKm)}
-          tone={s.profitPerKm != null && s.profitPerKm < 0 ? 'neg' : ''}
-          hint={s.profitPerKm == null ? needKm : 'ganho − custo'}
-        />
-        <Stat label="Ganho por hora" value={money2(s.revenuePerHour)} hint={s.revenuePerHour == null ? needHours : `${num(s.hours, 1)} h trabalhadas`} />
-        <Stat
-          label="Lucro por hora"
-          value={money2(s.profitPerHour)}
-          tone={s.profitPerHour != null && s.profitPerHour < 0 ? 'neg' : ''}
-          hint={s.profitPerHour == null ? needHours : 'já tirando os custos'}
-        />
-        <Stat
-          label="Km sem passageiro"
-          value={s.emptyShare == null ? '—' : `${num(s.emptyShare * 100)}%`}
-          hint={s.emptyShare == null ? 'lance o km sem passageiro' : 'também gasta combustível'}
-          tone={s.emptyShare != null && s.emptyShare > 0.4 ? 'neg' : ''}
-        />
-      </div>
-
-      <details className="goal-details" open>
-        <summary>💵 Lucro real do mês</summary>
-        <table>
-          <tbody>
-            <tr>
-              <td>Faturamento na Uber</td>
-              <td>{fmt(s.revenue)}</td>
-            </tr>
-            <tr>
-              <td>− Combustível</td>
-              <td>{fmt(s.fuel)}</td>
-            </tr>
-            <tr>
-              <td>
-                − Reserva de manutenção ({num(s.km)} km × R$ {num(maintRate, 3)}/km)
-              </td>
-              <td>{fmt(s.maintenanceReserve)}</td>
-            </tr>
-            <tr>
-              <td>− Depreciação do carro{prop}</td>
-              <td>{fmt(s.depreciation)}</td>
-            </tr>
-            <tr>
-              <td>− Parcela, aluguel e seguro (categoria Veículo){prop && s.vehicleFixed ? prop : ''}</td>
-              <td>{fmt(s.vehicle)}</td>
-            </tr>
-            <tr className="total">
-              <td>Lucro real</td>
-              <td className={s.profit < 0 ? 'negative' : 'positive'}>{fmt(s.profit)}</td>
-            </tr>
-          </tbody>
-        </table>
+    <div className="duo">
+      <section className="tile" aria-labelledby="lucro-real">
+        <h2 id="lucro-real" className="tile-title">
+          Do faturamento ao lucro
+        </h2>
+        <ProfitFlow s={s} w={w} maintRate={maintRate} />
         <p className="muted small">
-          Reserva de manutenção no mês: separado {fmt(s.maintenanceReserve)}, gasto em "Manutenção" {fmt(s.maintenanceSpent)}, saldo{' '}
+          Reserva de manutenção: separou {fmt(s.maintenanceReserve)}, gastou {fmt(s.maintenanceSpent)}, saldo{' '}
           <strong className={s.maintenanceBalance < 0 ? 'negative' : ''}>{fmt(s.maintenanceBalance)}</strong>.
-          {!maintItems.length && ' Cadastre os itens de manutenção nas configurações para calcular a reserva.'}
+          {!maintItems.length && ` Cadastre os itens em Mais, ${w.myVehicle.toLowerCase()} e manutenção.`}
         </p>
-      </details>
-
-      <details className="goal-details">
-        <summary>🗓️ Dias rodados ({logs.length})</summary>
-        {logs.length ? (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Dia</th>
-                  <th>Faturou</th>
-                  <th>Km</th>
-                  <th>Sem pass.</th>
-                  <th>Horas</th>
-                  <th>R$/km</th>
-                  <th>R$/h</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((l) => (
-                  <tr key={l.id}>
-                    <td>{l.date.slice(8, 10) + '/' + l.date.slice(5, 7)}</td>
-                    <td>{fmt(l.revenue)}</td>
-                    <td>{l.km_total != null ? num(l.km_total) : '—'}</td>
-                    <td>{l.km_empty != null ? num(l.km_empty) : '—'}</td>
-                    <td>{l.hours != null ? num(l.hours, 1) : '—'}</td>
-                    <td>{Number(l.km_total) > 0 ? fmt(l.revenue / l.km_total) : '—'}</td>
-                    <td>{Number(l.hours) > 0 ? fmt(l.revenue / l.hours) : '—'}</td>
-                    <td>
-                      <button className="icon-btn" title="Excluir dia" onClick={() => remove(l)}>
-                        🗑️
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="muted small">Nenhum dia registrado pelo formulário acima neste mês.</p>
-        )}
-      </details>
-    </section>
+      </section>
+      <section className="tile" aria-labelledby="indicadores">
+        <h2 id="indicadores" className="tile-title">
+          Quanto rende
+        </h2>
+        <dl className="stats">
+          {stat('Ganho por km', money(s.revenuePerKm))}
+          {stat('Ganho por hora', money(s.revenuePerHour))}
+          {stat('Custo por km', money(s.costPerKm))}
+          {stat('Lucro por hora', money(s.profitPerHour), s.profitPerHour < 0)}
+          {stat('Lucro por km', money(s.profitPerKm), s.profitPerKm < 0)}
+          {stat(`Km ${w.empty}`, s.emptyShare == null ? null : `${num(s.emptyShare * 100)}%`, s.emptyShare > 0.4)}
+        </dl>
+        <p className="muted small">
+          {logs.length > 0 && `${logs.length} ${logs.length === 1 ? 'dia rodado' : 'dias rodados'}, ${num(s.km)} km${s.hours ? ` e ${num(s.hours, 1)} horas` : ''}. `}
+          {missing.length > 0 && `Lance ${missing.join(', ').replace(/, ([^,]*)$/, ' e $1')} do dia para ver todos os indicadores.`}
+        </p>
+      </section>
+    </div>
   );
 }

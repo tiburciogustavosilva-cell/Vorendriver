@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useData } from '../data/DataProvider.jsx';
+import { useWords } from '../hooks/useAuth.jsx';
 import { useNav } from './router.jsx';
 import Icon from './Icon.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
@@ -7,7 +8,7 @@ import LaunchSheet from '../launch/LaunchSheet.jsx';
 import Home from '../screens/Home.jsx';
 import Results from '../screens/Results.jsx';
 import Bills from '../screens/Bills.jsx';
-import More, { MORE_ITEMS } from '../screens/More.jsx';
+import More, { moreItems } from '../screens/More.jsx';
 
 const ITEMS = [
   { id: 'inicio', label: 'Início', icon: 'home' },
@@ -24,7 +25,7 @@ function NavButtons({ nav, go, openSheet, badge, side }) {
       return (
         <button key={it.id} type="button" className="nav-launch" onClick={() => openSheet({ type: 'dia' })}>
           <span className="nav-launch-circle">
-            <Icon name="plus" size={side ? 22 : 28} />
+            <Icon name="plus" size={side ? 20 : 28} weight="bold" />
           </span>
           <span className="nav-label">{it.label}</span>
         </button>
@@ -39,7 +40,7 @@ function NavButtons({ nav, go, openSheet, badge, side }) {
         onClick={() => go({ tela: it.id })}
       >
         <span className="nav-icon">
-          <Icon name={it.icon} />
+          <Icon name={it.icon} weight={active ? 'fill' : 'regular'} />
           {it.id === 'contas' && badge > 0 && (
             <span className="nav-badge" aria-label={`${badge} ${badge === 1 ? 'aviso' : 'avisos'}`}>
               {badge}
@@ -56,10 +57,11 @@ function NavButtons({ nav, go, openSheet, badge, side }) {
 export default function AppShell() {
   const { nav, go, openSheet } = useNav();
   const { alerts } = useData();
+  const words = useWords();
   const headingRef = useRef();
   const first = useRef(true);
   const badge = alerts.filter((a) => a.level === 'danger').length;
-  const moreItem = nav.tela === 'mais' ? MORE_ITEMS.find((i) => i.id === nav.item) : null;
+  const moreItem = nav.tela === 'mais' ? moreItems(words).find((i) => i.id === nav.item) : null;
 
   // Leitor de tela: ao trocar de tela, o foco vai para o título
   useEffect(() => {
@@ -79,14 +81,16 @@ export default function AppShell() {
         Pular para o conteúdo
       </a>
       <aside className="side-nav" aria-label="Menu principal">
-        <div className="brand">💰 Controle Financeiro</div>
+        <div className="brand">
+          <img src="/logo.svg" alt="Voren Driver" />
+        </div>
         <nav>
           <NavButtons nav={nav} go={go} openSheet={openSheet} badge={badge} side />
         </nav>
       </aside>
 
       <div className="app-body">
-        <header className="app-header">
+        <header className={`app-header ${nav.tela === 'inicio' ? 'home' : ''}`}>
           {moreItem ? (
             <button type="button" className="icon-btn" onClick={() => window.history.back()} aria-label="Voltar para Mais">
               <Icon name="left" />
@@ -100,7 +104,7 @@ export default function AppShell() {
           </div>
         </header>
 
-        <main id="conteudo" className="app-main">
+        <main id="conteudo" className={`app-main ${nav.tela === 'mais' ? 'narrow' : ''}`}>
           <ErrorBoundary resetKey={`${nav.tela}-${nav.parte}-${nav.item}`}>
             <Screen />
           </ErrorBoundary>

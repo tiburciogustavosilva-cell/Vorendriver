@@ -1,0 +1,64 @@
+/* ---------- Carrinho e moto (home/Vehicle.jsx) ----------
+   --u é o tamanho de 1 unidade da cena (390 x 216). Tudo é medido nela, então o desenho cresce por igual. */
+.vehicle { position: relative; display: block; container-type: size; overflow: hidden; }
+.vehicle.with-scene { width: 100%; height: 100%; }
+.vehicle.alone { overflow: visible; }
+.v-stage { --u: min(100cqw / 390, 100cqh / 216); position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 390); height: calc(var(--u) * 216); transform: translateX(-50%); }
+.cover .v-stage { --u: max(100cqw / 390, 100cqh / 216); }
+.alone .v-stage { --u: min(100cqw / 232, 100cqh / 220); width: calc(var(--u) * 232); height: calc(var(--u) * 220); }
+.v-stage img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+/* a rua é mais larga que a cena, para preencher as laterais em telas grandes */
+.v-stage .v-street { left: calc(var(--u) * -300); bottom: 0; width: calc(var(--u) * 990); height: calc(var(--u) * 216); }
+.v-over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v-frame, .v-bob { position: absolute; }
+.v-bob { inset: 0; transform-origin: 50% 82%; }
+.v-frame img { inset: 0; width: 100%; height: 100%; }
+/* cada roda é uma janela que mostra um quadro por vez da tira de imagens */
+.v-wheel { position: absolute; overflow: hidden; }
+.v-frame .v-wheel img { inset: 0 auto auto 0; height: 1100%; }
+/* altura dos olhos em cada veículo: é em torno dela que ele pisca */
+.v-led-carro { transform-origin: 50% 60.8%; }
+.v-led-moto { transform-origin: 50% 39.2%; }
+
+.v-happy, .v-medium { background: linear-gradient(#a9cbfa, #e4eefd 24%); }
+.v-tired { background: linear-gradient(#b9bdf0, #ffdfca 24%); }
+.v-resting { background: linear-gradient(#bfe3e2, #e6f5ee 24%); }
+.vehicle.alone { background: none; }
+
+.v-dashes { transform: translate(577px, 44.5px); }
+.v-dashes polygon { fill: #fff; opacity: .92; transform: scale(var(--k)); }
+.v-sparkles path { fill: #ffc22e; }
+.v-zz path { fill: none; stroke: #2f4a5e; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .v-happy .v-bob { animation: v-bounce 1.3s cubic-bezier(.3, 0, .3, 1) infinite; }
+  .v-medium .v-bob { animation: v-idle .8s ease-in-out infinite; }
+  .v-tired .v-bob { animation: v-sag 3.4s ease-in-out infinite; }
+  .v-resting .v-bob { animation: v-sag 4.4s ease-in-out infinite; }
+  .v-happy .v-led, .v-medium .v-led { animation: v-blink 4.6s infinite; }
+  .v-medium .v-wheel img, .v-happy .v-wheel img { animation: v-roll .17s steps(10) infinite; }
+  .v-drop { animation: v-drop 2.4s ease-in infinite; }
+  .v-sparkles > g { animation: v-glow 2.2s ease-in-out infinite; }
+  .v-zz path { animation: v-z 3s ease-in-out infinite; }
+  .v-zz path:nth-child(2) { animation-delay: .5s; }
+  .v-zz path:nth-child(3) { animation-delay: 1s; }
+  .v-medium .v-dashes polygon, .v-happy .v-dashes polygon { animation: v-dash 2.5s linear infinite; }
+}
+@keyframes v-bounce { 0%, 100% { transform: none; } 45% { transform: translateY(-2%); } }
+@keyframes v-idle { 50% { transform: translateY(-.45%); } }
+@keyframes v-sag { 50% { transform: scaleY(.988); } }
+@keyframes v-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.12); } }
+/* vai do 2º ao 11º quadro: um raio até o próximo, e recomeça sem emenda */
+@keyframes v-roll { from { transform: translateY(calc(-100% / 11)); } to { transform: translateY(-100%); } }
+@keyframes v-drop { 0% { transform: translateY(-4px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+@keyframes v-glow { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes v-z { 0% { opacity: 0; } 40%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* a faixa nasce no ponto de fuga e acelera ao chegar perto, como numa rua de verdade */
+@keyframes v-dash {
+  0% { transform: scale(.13); opacity: 0; }
+  20% { transform: scale(.21); opacity: .92; }
+  40% { transform: scale(.35); }
+  60% { transform: scale(.57); }
+  80% { transform: scale(.93); }
+  100% { transform: scale(1.52); opacity: .92; }
+}

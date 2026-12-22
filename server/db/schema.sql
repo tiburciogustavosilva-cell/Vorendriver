@@ -1,5 +1,5 @@
 -- =============================================================
---  Controle Financeiro - Banco de dados (Postgres local)
+--  Voren Driver - Banco de dados (Postgres local)
 --  Pode ser rodado mais de uma vez sem problema (npm run db:migrate).
 --  A segurança (cada usuário só vê os próprios dados) fica na API.
 -- =============================================================
@@ -11,6 +11,8 @@ create table if not exists users (
   password_hash text not null,
   created_at    timestamptz not null default now()
 );
+-- Profissão: nula até a pessoa escolher (o app pede antes de abrir)
+alter table users add column if not exists profession text check (profession in ('motorista', 'motoboy'));
 
 -- Gastos fixos mensais (aluguel, internet, academia, etc.)
 create table if not exists fixed_expenses (

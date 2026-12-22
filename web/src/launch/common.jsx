@@ -1,4 +1,6 @@
 import { parseISODate, toISODate } from '../lib/format.js';
+import { useWords } from '../hooks/useAuth.jsx';
+import Icon from '../nav/Icon.jsx';
 import { Segmented } from '../ui/Field.jsx';
 
 export const OFFLINE_MSG =
@@ -42,6 +44,38 @@ export function DateChoice({ id, when, other, onWhen, onOther, ...aria }) {
       {when === 'outra' && (
         <input id={id} type="date" max={shift(0)} value={other} onChange={(e) => onOther(e.target.value)} {...aria} />
       )}
+    </div>
+  );
+}
+
+/** Categorias em botões com ícone. */
+export function CategoryChips({ options, value, onChange }) {
+  const w = useWords();
+  return (
+    <div className="chip-grid">
+      {options.map((c) => (
+        <button key={c.name} type="button" className={`chip ${value === c.name ? 'on' : ''}`} aria-pressed={value === c.name} onClick={() => onChange(c.name)}>
+          <Icon name={w.icon(c.name)} size={22} weight="duotone" />
+          <span>{w.label(c.name)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Rodapé do painel: Salvar e, na edição, Excluir. */
+export function SheetActions({ label, busy, disabled, onSave, onDelete }) {
+  return (
+    <div className="sheet-actions">
+      {onDelete && (
+        <button type="button" className="btn ghost danger-text" disabled={busy} onClick={onDelete}>
+          <Icon name="trash" size={20} />
+          Excluir
+        </button>
+      )}
+      <button type="button" className="btn primary" disabled={busy || disabled} onClick={onSave}>
+        {busy ? 'Salvando…' : label}
+      </button>
     </div>
   );
 }

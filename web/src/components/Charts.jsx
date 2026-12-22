@@ -1,5 +1,6 @@
 import { barPath, C, fmtShort, niceScale } from '../lib/charts.js';
 import { fmt } from '../lib/format.js';
+import Icon from '../nav/Icon.jsx';
 
 // Gráfico de barras em SVG. width = largura real do container (1 unidade = 1px)
 export function BarChart({ width, labels, series, tips, height = 220, showLabel = () => true, valueLabels = false, refLine = null, aria = '' }) {
@@ -21,7 +22,8 @@ export function BarChart({ width, labels, series, tips, height = 220, showLabel 
   const band = pw / n;
   const pad = band * (n > 12 ? 0.25 : 0.35);
   const gw = band - pad;
-  const bw = Math.max(1, (gw - 2 * (series.length - 1)) / series.length);
+  const bw = Math.min(28, Math.max(1, (gw - 2 * (series.length - 1)) / series.length)); // barras finas mesmo na tela larga
+  const inset = (gw - bw * series.length - 2 * (series.length - 1)) / 2;
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
@@ -35,7 +37,7 @@ export function BarChart({ width, labels, series, tips, height = 220, showLabel 
       ))}
 
       {labels.map((lab, i) => {
-        const gx = L + i * band + pad / 2;
+        const gx = L + i * band + pad / 2 + inset;
         return (
           <g key={i}>
             {series.map((ser, j) => {
@@ -47,8 +49,8 @@ export function BarChart({ width, labels, series, tips, height = 220, showLabel 
                 <g key={j}>
                   <path d={barPath(x, y(0), y(v), bw, 4)} fill={color} />
                   {valueLabels && (
-                    <text className="val" x={x + bw / 2} y={v >= 0 ? y(v) - 5 : y(v) + 13} textAnchor="middle">
-                      {fmtShort(v)}
+                    <text className="val" style={band < 64 ? { fontSize: 11 } : undefined} x={x + bw / 2} y={v >= 0 ? y(v) - 5 : y(v) + 13} textAnchor="middle">
+                      {band < 64 ? fmtShort(v).replace('R$ ', '') : fmtShort(v)}
                     </text>
                   )}
                 </g>
@@ -66,7 +68,7 @@ export function BarChart({ width, labels, series, tips, height = 220, showLabel 
       <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke={C.axis} strokeWidth="1" />
       {refLine && refLine.value > 0 && (
         <>
-          <line x1={L} x2={W - R} y1={y(refLine.value)} y2={y(refLine.value)} stroke="#191919" strokeWidth="1" opacity=".6" />
+          <line x1={L} x2={W - R} y1={y(refLine.value)} y2={y(refLine.value)} stroke={C.ink} strokeWidth="1.5" strokeDasharray="5 4" opacity=".7" />
           <text
             className="tick"
             x={W - R}
@@ -89,7 +91,7 @@ export function BarChart({ width, labels, series, tips, height = 220, showLabel 
 }
 
 export function DonutChart({ items, total }) {
-  const cx = 100, cy = 100, r = 92, ri = 58;
+  const cx = 100, cy = 100, r = 94, ri = 66;
   const p = (rad, a) => `${cx + rad * Math.cos(a)},${cy + rad * Math.sin(a)}`;
   let a0 = -Math.PI / 2;
 
@@ -125,7 +127,7 @@ export function DonutChart({ items, total }) {
           );
         })
       )}
-      <text x={cx} y={cy - 2} textAnchor="middle" style={{ fontSize: 17, fontWeight: 700, fill: '#191919' }}>
+      <text x={cx} y={cy - 2} textAnchor="middle" style={{ fontSize: 19, fontWeight: 650, fill: C.ink }}>
         {fmtShort(total)}
       </text>
       <text x={cx} y={cy + 16} textAnchor="middle" style={{ fontSize: 11, fill: C.ink2 }}>
@@ -148,7 +150,10 @@ export const Legend = ({ items }) => (
 
 export const TableView = ({ head, rows }) => (
   <details className="table-view">
-    <summary>Ver tabela</summary>
+    <summary>
+      Ver em tabela
+      <Icon name="down" size={18} />
+    </summary>
     <table>
       <thead>
         <tr>

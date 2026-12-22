@@ -30,7 +30,8 @@ export default function Sheet({ title, onClose, children, footer, className = ''
     vv?.addEventListener('scroll', fit);
 
     const onKey = (e) => {
-      if (e.key === 'Escape') onCloseRef.current();
+      // com a confirmação aberta, o Esc é só dela
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) onCloseRef.current();
       if (e.key !== 'Tab' || !panelRef.current) return;
       // Mantém o foco dentro do painel
       const items = [...panelRef.current.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(

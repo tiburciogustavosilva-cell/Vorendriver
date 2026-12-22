@@ -1,15 +1,17 @@
 export const C = {
-  s1: '#257de0', // azul: ganhos / Uber
-  s2: '#f47230', // laranja: gastos
-  s3: '#00b894',
-  s4: '#f2a600',
-  s5: '#ee7fac',
-  other: '#a3a3a3',
-  pos: '#257de0',
-  neg: '#ec4647',
-  grid: '#e7e7e7',
-  axis: '#c2c2c2',
-  ink2: '#666666',
+  // Ordem conferida para daltonismo: não trocar as cores de lugar
+  s1: '#2f6fe0', // azul: ganhos / Uber
+  s2: '#e8743b', // laranja: gastos
+  s3: '#12a594',
+  s4: '#d99a00',
+  s5: '#8e5bd6',
+  other: '#9aa5b8',
+  pos: '#2f6fe0',
+  neg: '#d23b3b',
+  grid: '#e3e9f2',
+  axis: '#b4c0d3',
+  ink: '#0b1226',
+  ink2: '#56627a',
 };
 
 const compactNum = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
@@ -38,4 +40,13 @@ export function barPath(x, y0, y1, w, r) {
   if (y1 <= y0)
     return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z`;
   return `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`;
+}
+
+// Soma por categoria: fixos ativos + gastos do dia a dia do mês
+export function categoryTotals(data) {
+  const totals = new Map();
+  const add = (cat, v) => totals.set(cat, (totals.get(cat) || 0) + Number(v));
+  data.fixed.filter((f) => f.active).forEach((f) => add(f.category, f.amount));
+  data.daily.forEach((e) => add(e.category, e.amount));
+  return [...totals].sort((a, b) => b[1] - a[1]);
 }

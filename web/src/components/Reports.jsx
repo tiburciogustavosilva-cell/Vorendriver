@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
-import { catIcon } from '../lib/categories.js';
-import { C, monthShort } from '../lib/charts.js';
+import { useWords } from '../hooks/useAuth.jsx';
+import { C, categoryTotals, monthShort } from '../lib/charts.js';
 import { daysInMonth, fmt, monthLabel, pad, parseISODate, sum, toISODate } from '../lib/format.js';
 import { isUber } from '../lib/uberGoal.js';
-import { categoryTotals } from './CategoryPanel.jsx';
+import { ErrorState, Skeleton } from '../ui/States.jsx';
 import { BarChart, DonutChart, Legend, TableView } from './Charts.jsx';
 
 // Mede a largura do container (redesenha os gráficos ao girar/redimensionar a tela)
@@ -61,11 +61,12 @@ function useChartTip() {
 
 export default function Reports({ active, data, year, month, version }) {
   const boxRef = useRef();
-  const width = useWidth(boxRef);
+  const width = useWidth(boxRef) - 40; // 20 px de respiro de cada lado do card
   const { tipRef, handlers } = useChartTip();
   const [history, setHistory] = useState(null); // últimos 6 meses
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   // Busca os últimos 6 meses até o mês selecionado (sempre que os dados do mês recarregam)
   useEffect(() => {
@@ -87,15 +88,15 @@ export default function Reports({ active, data, year, month, version }) {
     return () => {
       cancelled = true;
     };
-  }, [active, year, month, version]);
+  }, [active, year, month, version, attempt]);
 
-  let content = null;
-  if (error) content = <div className="empty">Erro ao carregar relatórios: {error}</div>;
+  let content = <Skeleton rows={2} tall />;
+  if (error) content = <ErrorState text={error} onRetry={() => setAttempt((n) => n + 1)} />;
   else if (history && active) content = <Charts history={history} data={data} year={year} month={month} width={width} />;
 
   return (
     <>
-      <div id="reports" ref={boxRef} className={loading ? 'loading' : ''} {...handlers}>
+      <div ref={boxRef} className={`reports ${loading ? 'loading' : ''}`} {...handlers}>
         {content}
       </div>
       <div ref={tipRef} className="chart-tip"></div>
@@ -104,6 +105,7 @@ export default function Reports({ active, data, year, month, version }) {
 }
 
 function Charts({ history, data, year, month, width }) {
+  const w = useWords();
   const { months } = history;
   const fixedExpTotal = sum(data.fixed.filter((f) => f.active));
   const fixedIncTotal = sum(data.fixedIncome.filter((f) => f.active));
@@ -119,7 +121,7 @@ function Charts({ history, data, year, month, width }) {
   const ranked = categoryTotals(data);
   const catTotal = ranked.reduce((a, [, v]) => a + v, 0);
   const palette = [C.s1, C.s2, C.s3, C.s4, C.s5];
-  const donutItems = ranked.slice(0, 5).map(([name, value], i) => ({ name: `${catIcon(name)} ${name}`, value, color: palette[i] }));
+  const donutItems = ranked.slice(0, 5).map(([name, value], i) => ({ name, value, color: palette[i] }));
   const restValue = ranked.slice(5).reduce((a, [, v]) => a + v, 0);
   if (restValue > 0) donutItems.push({ name: `Outras (${ranked.length - 5})`, value: restValue, color: C.other });
 
@@ -150,9 +152,9 @@ function Charts({ history, data, year, month, width }) {
 
   return (
     <>
-      <div className="report">
-        <h3>Ganhos x gastos</h3>
-        <p className="sub">Últimos 6 meses · fixos ativos contam em todos os meses</p>
+      <section className="tile report">
+        <h2 className="tile-title">Ganhos x gastos</h2>
+        <p className="sub">Últimos 6 meses (os fixos ativos contam em todos)</p>
         <Legend items={[{ name: 'Ganhos', color: C.s1 }, { name: 'Gastos', color: C.s2 }]} />
         <BarChart
           width={width}
@@ -165,10 +167,10 @@ function Charts({ history, data, year, month, width }) {
           aria="Ganhos e gastos por mês"
         />
         <TableView head={['Mês', 'Ganhos', 'Gastos', 'Saldo']} rows={monthly.map((m) => [m.label, fmt(m.ganhos), fmt(m.gastos), fmt(m.saldo)])} />
-      </div>
+      </section>
 
-      <div className="report">
-        <h3>Saldo por mês</h3>
+      <section className="tile report">
+        <h2 className="tile-title">Saldo por mês</h2>
         <p className="sub">Ganhos − gastos</p>
         <Legend items={[{ name: 'Sobrou', color: C.pos }, { name: 'Faltou', color: C.neg }]} />
         <BarChart
@@ -179,11 +181,11 @@ function Charts({ history, data, year, month, width }) {
           valueLabels
           aria="Saldo por mês"
         />
-      </div>
+      </section>
 
-      <div className="report">
-        <h3>Gastos por categoria</h3>
-        <p className="sub">{monthName} · fixos ativos + dia a dia</p>
+      <section className="tile report">
+        <h2 className="tile-title">Gastos por categoria</h2>
+        <p className="sub">{monthName}, fixos ativos e dia a dia</p>
         {catTotal ? (
           <>
             <div className="donut-wrap">
@@ -205,14 +207,14 @@ function Charts({ history, data, year, month, width }) {
             />
           </>
         ) : (
-          <div className="empty">Sem gastos neste mês.</div>
+          <p className="muted">Sem gastos neste mês.</p>
         )}
-      </div>
+      </section>
 
-      <div className="report">
-        <h3>Gastos do dia a dia por dia</h3>
+      <section className="tile report">
+        <h2 className="tile-title">Gastos do dia a dia por dia</h2>
         <p className="sub">
-          {monthName} · total {fmt(dailyTotal)} (sem os fixos)
+          {monthName}, total de {fmt(dailyTotal)} (sem os fixos)
         </p>
         {dailyTotal ? (
           <>
@@ -228,33 +230,33 @@ function Charts({ history, data, year, month, width }) {
             <TableView head={['Dia', 'Gastos']} rows={nonZeroRows(dailyArr)} />
           </>
         ) : (
-          <div className="empty">Sem gastos do dia a dia neste mês.</div>
+          <p className="muted">Sem gastos do dia a dia neste mês.</p>
         )}
-      </div>
+      </section>
 
-      <div className="report">
-        <h3>Faturamento na Uber por dia</h3>
+      <section className="tile report">
+        <h2 className="tile-title">Faturamento {w.inApp} por dia</h2>
         <p className="sub">
-          {monthName} · {fmt(uberTotal)} em {uberDays} {uberDays === 1 ? 'dia' : 'dias'}
+          {monthName}, {fmt(uberTotal)} em {uberDays} {uberDays === 1 ? 'dia' : 'dias'}
         </p>
         {uberTotal ? (
           <>
             <BarChart
               width={width}
               labels={dayLabels}
-              series={[{ name: 'Uber', color: C.s1, values: uberArr }]}
-              tips={uberArr.map((v, i) => `${dayName(i)}\nUber: ${fmt(v)}`)}
+              series={[{ name: w.app, color: C.s1, values: uberArr }]}
+              tips={uberArr.map((v, i) => `${dayName(i)}\n${w.app}: ${fmt(v)}`)}
               showLabel={showDay}
               height={200}
               refLine={{ value: uberAvg, label: `média ${fmt(uberAvg)}/dia rodado` }}
-              aria="Faturamento da Uber por dia do mês"
+              aria={`Faturamento ${w.ofApp} por dia do mês`}
             />
             <TableView head={['Dia', 'Faturamento']} rows={nonZeroRows(uberArr)} />
           </>
         ) : (
-          <div className="empty">Nenhum ganho da Uber lançado neste mês.</div>
+          <p className="muted">Nenhum ganho {w.ofApp} lançado neste mês.</p>
         )}
-      </div>
+      </section>
     </>
   );
 }

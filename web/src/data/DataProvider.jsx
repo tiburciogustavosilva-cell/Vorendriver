@@ -76,10 +76,12 @@ export function DataProvider({ children }) {
 
   // Depois de salvar: espera os dados novos e mostra o lucro do dia e quanto falta para a meta
   const [pending, setPending] = useState(null);
+  const [saved, setSaved] = useState(null); // data do último lançamento salvo: Resultados mostra o mês dele
   const announce = useCallback(
     (info) => {
       const p = { ...info, from: version };
       setPending(p);
+      if (info.date) setSaved({ date: info.date });
       refresh();
     },
     [version, refresh]
@@ -118,11 +120,11 @@ export function DataProvider({ children }) {
           refresh();
         },
       });
-    toast(`✅ ${p.title} ${profitText} · ${status}.`, 'ok', { duration: 8000, actions });
+    toast(`${p.title} ${profitText} · ${status}.`, 'ok', { duration: 8000, actions });
   }, [pending, version, driver.syncedVersion, driver.maintItems, driver.monthLogs, goal, data, todayIso, toast, go, refresh]);
 
   const value = {
-    year, month, todayIso, data, setData, reload, version, driver, goal, goalInputs, alerts, todayLog, refresh, refreshKey, announce,
+    year, month, todayIso, data, setData, reload, version, driver, goal, goalInputs, alerts, todayLog, refresh, refreshKey, announce, saved,
   };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

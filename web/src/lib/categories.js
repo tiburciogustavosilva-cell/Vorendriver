@@ -1,30 +1,31 @@
+// icon: nome do ícone em nav/Icon.jsx (só texto: o servidor também usa arquivos de lib/)
 export const CATEGORIES = [
-  { name: 'Alimentação', icon: '🍽️' },
-  { name: 'Mercado', icon: '🛒' },
-  { name: 'Combustível', icon: '⛽' },
-  { name: 'Transporte', icon: '🚗' },
-  { name: 'Veículo', icon: '🚙' }, // parcela, aluguel ou seguro do carro
-  { name: 'Manutenção', icon: '🔧' }, // pneu, óleo, freio (sai da reserva de manutenção)
-  { name: 'Moradia', icon: '🏠' },
-  { name: 'Contas', icon: '💡' },
-  { name: 'Saúde', icon: '💊' },
-  { name: 'Educação', icon: '📚' },
-  { name: 'Lazer', icon: '🎉' },
-  { name: 'Assinaturas', icon: '📺' },
-  { name: 'Compras', icon: '🛍️' },
-  { name: 'Outros', icon: '📦' },
+  { name: 'Alimentação', icon: 'food' },
+  { name: 'Mercado', icon: 'cart' },
+  { name: 'Combustível', icon: 'fuel' },
+  { name: 'Transporte', icon: 'bus' },
+  { name: 'Veículo', icon: 'car' }, // parcela, aluguel ou seguro do carro
+  { name: 'Manutenção', icon: 'wrench' }, // pneu, óleo, freio (sai da reserva de manutenção)
+  { name: 'Moradia', icon: 'house' },
+  { name: 'Contas', icon: 'bulb' },
+  { name: 'Saúde', icon: 'health' },
+  { name: 'Educação', icon: 'study' },
+  { name: 'Lazer', icon: 'party' },
+  { name: 'Assinaturas', icon: 'tv' },
+  { name: 'Compras', icon: 'bag' },
+  { name: 'Outros', icon: 'box' },
 ];
 
 export const INCOME_CATEGORIES = [
-  { name: 'Uber', icon: '🚘' },
-  { name: 'Salário', icon: '💼' },
-  { name: 'Freelance', icon: '🧑‍💻' },
-  { name: 'Vendas', icon: '🏷️' },
-  { name: 'Investimentos', icon: '📈' },
-  { name: 'Reembolso', icon: '↩️' },
-  { name: 'Presente', icon: '🎁' },
-  { name: 'Outros ganhos', icon: '💵' },
+  { name: 'Uber', icon: 'wheel' },
+  { name: 'Salário', icon: 'work' },
+  { name: 'Freelance', icon: 'laptop' },
+  { name: 'Vendas', icon: 'tag' },
+  { name: 'Investimentos', icon: 'chart' },
+  { name: 'Reembolso', icon: 'refund' },
+  { name: 'Presente', icon: 'gift' },
+  { name: 'Outros ganhos', icon: 'coins' },
 ];
 
 export const catIcon = (name) =>
-  ([...CATEGORIES, ...INCOME_CATEGORIES].find((c) => c.name === name) || { icon: '📦' }).icon;
+  ([...CATEGORIES, ...INCOME_CATEGORIES].find((c) => c.name === name) || { icon: 'box' }).icon;

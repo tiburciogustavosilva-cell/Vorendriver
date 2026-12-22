@@ -2,13 +2,13 @@ import { countWorkDays, diffDays } from './driver.js';
 import { parseISODate } from './format.js';
 
 export const RESERVE_KINDS = [
-  { id: 'emergencia', icon: '🆘', name: 'Reserva de emergência', hint: 'O ideal é juntar de 3 a 6 meses dos seus gastos. Use "guardar por mês".' },
-  { id: 'ferias', icon: '🏖️', name: 'Férias', hint: 'Valor da viagem e a data: a meta divide até lá.' },
-  { id: 'ipva', icon: '📄', name: 'IPVA', hint: 'Valor do IPVA e a data do vencimento (ou da 1ª parcela).' },
-  { id: 'seguro', icon: '🛡️', name: 'Seguro do carro', hint: 'Valor da renovação e a data em que vence.' },
-  { id: 'impostos', icon: '🧾', name: 'Impostos / INSS', hint: 'Ex.: DAS do MEI ou carnê do INSS. Informe o valor por mês.' },
-  { id: 'objetivo', icon: '✨', name: 'Objetivo', hint: 'Um sonho ou compra. Entra só na meta dos sonhos.' },
-  { id: 'outro', icon: '📦', name: 'Outra reserva', hint: 'Valor e data, ou um valor por mês.' },
+  { id: 'emergencia', icon: 'lifebuoy', name: 'Reserva de emergência', hint: 'O ideal é juntar de 3 a 6 meses dos seus gastos. Use "guardar por mês".' },
+  { id: 'ferias', icon: 'umbrella', name: 'Férias', hint: 'Valor da viagem e a data: a meta divide até lá.' },
+  { id: 'ipva', icon: 'file', name: 'IPVA', hint: 'Valor do IPVA e a data do vencimento (ou da 1ª parcela).' },
+  { id: 'seguro', icon: 'shield', name: 'Seguro do veículo', hint: 'Valor da renovação e a data em que vence.' },
+  { id: 'impostos', icon: 'bank', name: 'Impostos / INSS', hint: 'Ex.: DAS do MEI ou carnê do INSS. Informe o valor por mês.' },
+  { id: 'objetivo', icon: 'star', name: 'Objetivo', hint: 'Um sonho ou compra. Entra só na meta dos sonhos.' },
+  { id: 'outro', icon: 'box', name: 'Outra reserva', hint: 'Valor e data, ou um valor por mês.' },
 ];
 export const reserveKind = (id) => RESERVE_KINDS.find((k) => k.id === id) || RESERVE_KINDS.at(-1);
 

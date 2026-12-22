@@ -3,10 +3,13 @@ import { api } from '../api/client.js';
 import { CATEGORIES, INCOME_CATEGORIES } from '../lib/categories.js';
 import { toISODate } from '../lib/format.js';
 import { parseNumberBR, toInputBR } from '../lib/money.js';
+import { useWords } from '../hooks/useAuth.jsx';
 import { useData } from '../data/DataProvider.jsx';
 import { Field, MoneyInput } from '../ui/Field.jsx';
 import { useDraft } from '../ui/useDraft.js';
-import { DateChoice, dateFromChoice, choiceFromDate, isNetworkError, OFFLINE_MSG } from './common.jsx';
+import { useConfirm } from '../ui/useConfirm.jsx';
+import { fmt } from '../lib/format.js';
+import { CategoryChips, DateChoice, dateFromChoice, choiceFromDate, isNetworkError, OFFLINE_MSG, SheetActions } from './common.jsx';
 
 const KINDS = {
   gasto: {
@@ -37,8 +40,10 @@ function topCategories(kind, lists) {
 }
 
 /** Gasto ou ganho avulso: valor primeiro, depois a categoria em botões e a data. Descrição é opcional. */
-export default function EntryForm({ kind, editItem, onDone, setFooter }) {
+export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter }) {
+  const confirm = useConfirm();
   const cfg = KINDS[kind];
+  const w = useWords();
   const { data, driver } = useData();
   const top = useMemo(
     () =>
@@ -56,14 +61,14 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
           ...choiceFromDate(editItem[cfg.dateField]),
           amount: toInputBR(editItem.amount),
           category: editItem.category,
-          description: editItem.description === editItem.category ? '' : editItem.description,
+          description: editItem.description === editItem.category ? '' : w.label(editItem.description),
         }
       : { when: 'hoje', other: '', amount: '', category: top[0]?.name || cfg.all[0].name, description: '' };
   const [form, setForm, draft] = useDraft(editItem ? `rascunho-${kind}-${editItem.id}` : `rascunho-${kind}`, initial);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [showAll, setShowAll] = useState(() => !top.some((c) => c.name === form.category));
+  const [showAll, setShowAll] = useState(false);
 
   const set = (field) => (value) => {
     setForm((f) => ({ ...f, [field]: value }));
@@ -71,7 +76,9 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
     setFormError('');
   };
   const date = dateFromChoice(form.when, form.other);
-  const shown = showAll ? cfg.all : top;
+  // a categoria escolhida aparece sempre, mesmo fora das mais usadas
+  const picked = cfg.all.find((c) => c.name === form.category);
+  const shown = showAll ? cfg.all : !picked || top.includes(picked) ? top : [...top.slice(0, 5), picked];
 
   const submit = async (ev) => {
     ev?.preventDefault();
@@ -112,7 +119,7 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
         undo = () => cfg.api.remove(created.id);
       }
       draft.clear();
-      onDone({ title: editItem ? cfg.updated : cfg.saved, undo });
+      onDone({ title: editItem ? cfg.updated : cfg.saved, date, undo });
     } catch (err) {
       setFormError(isNetworkError(err) ? OFFLINE_MSG : err.message);
     } finally {
@@ -122,11 +129,30 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
 
   const submitRef = useRef(submit);
   submitRef.current = submit;
+
+  const remove = async () => {
+    const ok = await confirm({ title: `Excluir este ${kind}?`, text: `${w.label(editItem.description)}, ${fmt(editItem.amount)}.` });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await cfg.api.remove(editItem.id);
+      draft.clear();
+      onRemoved(kind === 'gasto' ? 'Gasto excluído.' : 'Ganho excluído.');
+    } catch (err) {
+      setFormError('Não deu para excluir: ' + err.message);
+      setBusy(false);
+    }
+  };
+  const removeRef = useRef(remove);
+  removeRef.current = remove;
   useEffect(() => {
     setFooter(
-      <button type="button" className="btn primary block lg" disabled={busy} onClick={() => submitRef.current()}>
-        {busy ? 'Salvando…' : editItem ? 'Salvar alterações' : kind === 'gasto' ? 'Salvar gasto' : 'Salvar ganho'}
-      </button>
+      <SheetActions
+        label={editItem ? 'Salvar alterações' : kind === 'gasto' ? 'Salvar gasto' : 'Salvar ganho'}
+        busy={busy}
+        onSave={() => submitRef.current()}
+        onDelete={editItem ? () => removeRef.current() : null}
+      />
     );
   }, [busy, editItem, kind, setFooter]);
 
@@ -141,29 +167,17 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
         </p>
       )}
       <Field label={kind === 'gasto' ? 'Quanto gastou?' : 'Quanto recebeu?'} error={errors.amount}>
-        {(a) => <MoneyInput {...a} value={form.amount} onChange={set('amount')} autoFocus={!editItem} />}
+        {(a) => <MoneyInput {...a} big value={form.amount} onChange={set('amount')} autoFocus={!editItem} />}
       </Field>
 
       <fieldset className="field">
         <legend>Categoria</legend>
-        <div className="chip-grid">
-          {shown.map((c) => (
-            <button
-              key={c.name}
-              type="button"
-              className={`chip ${form.category === c.name ? 'on' : ''}`}
-              aria-pressed={form.category === c.name}
-              onClick={() => set('category')(c.name)}
-            >
-              <span aria-hidden="true">{c.icon}</span> {c.name}
-            </button>
-          ))}
-        </div>
+        <CategoryChips options={shown} value={form.category} onChange={set('category')} />
         <button type="button" className="link-btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
           {showAll ? 'Ver só as mais usadas' : 'Ver todas as categorias'}
         </button>
         {kind === 'ganho' && form.category === 'Uber' && (
-          <p className="field-hint">Para corridas, prefira “Meu dia”: ele guarda também o combustível e o km.</p>
+          <p className="field-hint">Para {w.trips}, prefira “Meu dia”: ele guarda também o combustível e o km.</p>
         )}
       </fieldset>
 
@@ -171,7 +185,7 @@ export default function EntryForm({ kind, editItem, onDone, setFooter }) {
         {(a) => <DateChoice {...a} when={form.when} other={form.other} onWhen={set('when')} onOther={set('other')} />}
       </Field>
 
-      <Field label="Descrição" optional error={errors.description} hint={`Se ficar vazio, usamos “${form.category}”.`}>
+      <Field label="Descrição" optional error={errors.description} hint={`Se ficar vazio, usamos “${w.label(form.category)}”.`}>
         {(a) => (
           <input
             {...a}

@@ -1,15 +1,15 @@
-export default function Alerts({ alerts, max }) {
+import Icon from '../nav/Icon.jsx';
+
+export default function Alerts({ alerts }) {
   if (!alerts.length) return null;
-  const shown = max ? alerts.slice(0, max) : alerts;
   return (
     <ul className="alerts">
-      {shown.map((a, i) => (
-        <li key={i} className={`alert-item ${a.level}`}>
-          <span>{a.level === 'danger' ? '🔴' : '🟡'}</span>
+      {alerts.map((a) => (
+        <li key={a.text} className={a.level === 'danger' ? 'red' : 'amber'}>
+          <Icon name={a.level === 'danger' ? 'alert' : 'clock'} size={22} weight="duotone" />
           <span>{a.text}</span>
         </li>
       ))}
-      {max && alerts.length > max && <li className="alert-item more">+ {alerts.length - max} aviso(s) na aba Contas</li>}
     </ul>
   );
 }

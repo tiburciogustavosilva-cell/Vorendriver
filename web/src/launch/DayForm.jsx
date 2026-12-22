@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { fmt, parseISODate, toISODate } from '../lib/format.js';
 import { parseNumberBR, toInputBR } from '../lib/money.js';
+import { useWords } from '../hooks/useAuth.jsx';
 import { useData } from '../data/DataProvider.jsx';
 import { Field, MoneyInput, NumberInput, Segmented } from '../ui/Field.jsx';
+import Icon from '../nav/Icon.jsx';
 import { useDraft } from '../ui/useDraft.js';
-import { DateChoice, dateFromChoice, choiceFromDate, isNetworkError, nextIso, OFFLINE_MSG } from './common.jsx';
+import { useConfirm } from '../ui/useConfirm.jsx';
+import { DateChoice, dateFromChoice, choiceFromDate, isNetworkError, nextIso, OFFLINE_MSG, SheetActions } from './common.jsx';
 
 const DETAILS_KEY = 'lancar-mais-detalhes';
 const blank = () => ({ when: 'hoje', other: '', amount: '', fuel: '', km_total: '', km_empty: '', hours: '' });
@@ -34,8 +37,10 @@ const toPayload = (log) => ({
 });
 
 /** Lançar (ou editar) o dia na Uber: faturamento, combustível e km; horas e km vazio em "mais detalhes". */
-export default function DayForm({ editLog, onDone, setFooter }) {
+export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
+  const confirm = useConfirm();
   const { driver } = useData();
+  const w = useWords();
   const [editing, setEditing] = useState(editLog || null);
   const draftKey = editing ? `rascunho-dia-${editing.id}` : 'rascunho-dia';
   const [form, setForm, draft] = useDraft(draftKey, () => (editing ? fromLog(editing) : blank()));
@@ -138,7 +143,7 @@ export default function DayForm({ editLog, onDone, setFooter }) {
         undo = () => api.uber.removeDay(res.log.id);
       }
       draft.clear();
-      onDone({ title: editing ? 'Dia atualizado!' : 'Dia salvo!', day: payload, undo });
+      onDone({ title: editing ? 'Dia atualizado!' : 'Dia salvo!', day: payload, date: payload.date, undo });
     } catch (err) {
       if (err.status === 409 && err.data?.dayId) {
         const list = await api.uber.listDays({ start: payload.date, end: nextIso(payload.date) }).catch(() => []);
@@ -153,11 +158,34 @@ export default function DayForm({ editLog, onDone, setFooter }) {
   // Botão Salvar no rodapé do painel (fica visível com o teclado aberto)
   const submitRef = useRef(submit);
   submitRef.current = submit;
+
+  const remove = async () => {
+    const ok = await confirm({
+      title: `Excluir o dia ${dm(editing.date)}?`,
+      text: `O ganho de ${fmt(editing.revenue)}, o combustível, os km e as horas desse dia saem juntos.`,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await api.uber.removeDay(editing.id);
+      draft.clear();
+      onRemoved('Dia excluído.');
+    } catch (err) {
+      setFormError('Não deu para excluir: ' + err.message);
+      setBusy(false);
+    }
+  };
+  const removeRef = useRef(remove);
+  removeRef.current = remove;
   useEffect(() => {
     setFooter(
-      <button type="button" className="btn primary block lg" disabled={busy || Boolean(found)} onClick={() => submitRef.current()}>
-        {busy ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar dia'}
-      </button>
+      <SheetActions
+        label={editing ? 'Salvar alterações' : 'Salvar dia'}
+        busy={busy}
+        disabled={Boolean(found)}
+        onSave={() => submitRef.current()}
+        onDelete={editing ? () => removeRef.current() : null}
+      />
     );
   }, [busy, found, editing, setFooter]);
 
@@ -204,25 +232,27 @@ export default function DayForm({ editLog, onDone, setFooter }) {
       )}
 
       <Field label="Faturamento do dia" error={errors.amount} hint="Valor bruto do app, antes de tirar o combustível.">
-        {(a) => <MoneyInput {...a} value={form.amount} onChange={set('amount')} autoFocus={!editing} />}
+        {(a) => <MoneyInput {...a} big value={form.amount} onChange={set('amount')} autoFocus={!editing} />}
       </Field>
-      <Field label="Combustível" optional error={errors.fuel}>
-        {(a) => <MoneyInput {...a} value={form.fuel} onChange={set('fuel')} />}
-      </Field>
-      <Field label="Km rodado" optional error={errors.km_total} hint="Total do dia, com e sem passageiro.">
-        {(a) => <NumberInput {...a} value={form.km_total} onChange={set('km_total')} suffix="km" placeholder="0" />}
-      </Field>
+      <div className="field-row">
+        <Field label="Combustível" error={errors.fuel} hint="Opcional">
+          {(a) => <MoneyInput {...a} value={form.fuel} onChange={set('fuel')} />}
+        </Field>
+        <Field label="Km rodado" error={errors.km_total} hint={`Total, com e ${w.empty}`}>
+          {(a) => <NumberInput {...a} value={form.km_total} onChange={set('km_total')} suffix="km" placeholder="0" />}
+        </Field>
+      </div>
 
       <button type="button" className="disclosure" aria-expanded={details} onClick={toggleDetails}>
-        {details ? 'Esconder detalhes' : 'Adicionar mais detalhes'}
-        <span className="muted small"> horas e km sem passageiro</span>
+        <Icon name="down" size={18} />
+        {details ? 'Esconder horas e' : 'Adicionar horas e'} km {w.empty}
       </button>
       {details && (
-        <div className="details-fields">
-          <Field label="Horas trabalhadas" optional error={errors.hours}>
+        <div className="field-row">
+          <Field label="Horas trabalhadas" error={errors.hours}>
             {(a) => <NumberInput {...a} value={form.hours} onChange={set('hours')} suffix="h" placeholder="Ex.: 8,5" />}
           </Field>
-          <Field label="Km sem passageiro" optional error={errors.km_empty}>
+          <Field label={`Km ${w.empty}`} error={errors.km_empty}>
             {(a) => <NumberInput {...a} value={form.km_empty} onChange={set('km_empty')} suffix="km" placeholder="0" />}
           </Field>
         </div>
@@ -233,7 +263,7 @@ export default function DayForm({ editLog, onDone, setFooter }) {
           {formError}
         </p>
       )}
-      <p className="muted small">O faturamento entra em Ganhos (Uber) e o combustível em Gastos. Os dois ficam ligados a este dia.</p>
+      <p className="muted small">O faturamento entra em Ganhos ({w.app}) e o combustível em Gastos. Os dois ficam ligados a este dia.</p>
       {/* Enter no teclado também salva */}
       <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
     </form>

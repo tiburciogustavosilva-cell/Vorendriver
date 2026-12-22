@@ -16,7 +16,6 @@ export const CAR_ACCESSORIES = [
   { id: 'antena', label: 'Antena com estrela', tier: 30 },
   { id: 'coroa', label: 'Coroa', tier: 60 },
 ];
-export const carColorHex = (id) => (CAR_COLORS.find((c) => c.id === id) || CAR_COLORS[0]).hex;
 
 const shortDate = (d) => `${WEEKDAYS[d.getDay()].toLowerCase()}, ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
 
@@ -54,6 +53,7 @@ function missedTwoWorkDays({ data, recent, daysOff, hasHistory, now }) {
  *  - feliz: meta do dia batida
  *  - cansado: dia encerrado sem bater a meta, ou 2 dias de trabalho sem lançamento
  *  - médio: meta em andamento
+ * why é o motivo mostrado na legenda do veículo.
  * As mensagens usam os valores reais e nunca culpam o motorista.
  */
 export function computeCarState({ goal, data, recent, monthLogs, maintItems, hasHistory, now = new Date() }) {
@@ -65,7 +65,7 @@ export function computeCarState({ goal, data, recent, monthLogs, maintItems, has
   if (goal.todayOff)
     return {
       state: 'resting',
-      title: 'Descansando',
+      why: 'hoje é folga',
       message: 'Hoje é folga. Aproveite para descansar: a meta volta no próximo dia de trabalho.',
       sub: `Próximo dia de trabalho: ${shortDate(goal.nextDay)}.`,
       profit,
@@ -74,7 +74,7 @@ export function computeCarState({ goal, data, recent, monthLogs, maintItems, has
   if (revenue > 0 && revenue >= meta - 0.005)
     return {
       state: 'happy',
-      title: 'Meta batida!',
+      why: 'meta de hoje batida',
       // "Passou da meta" é faturamento − meta; o lucro do dia vem separado (faturamento − combustível − manutenção)
       message: `Meta batida! Você passou ${fmt(revenue - meta)} da meta.`,
       sub: `Lucro de hoje: ${fmt(profit.profit)}. O que passou da meta já reduz a de amanhã.`,
@@ -95,7 +95,7 @@ export function computeCarState({ goal, data, recent, monthLogs, maintItems, has
     const perDay = dayEnded ? Math.max(0, meta - revenue) / workDays : Math.max(0, meta - goal.pace.revenuePerDay);
     return {
       state: 'tired',
-      title: 'Dia fraco',
+      why: dayEnded ? 'meta não batida' : '2 dias sem lançar',
       message:
         perDay > 0.5
           ? `Dia fraco acontece. Com + ${fmt(perDay)} por dia, você recupera até ${shortDate(target)}.`
@@ -107,7 +107,7 @@ export function computeCarState({ goal, data, recent, monthLogs, maintItems, has
 
   return {
     state: 'medium',
-    title: 'Meta em andamento',
+    why: 'rumo à meta',
     message: `Faltam ${fmt(meta - revenue)} para hoje.`,
     sub: revenue > 0 ? `Já faturou ${fmt(revenue)} de ${fmt(meta)}.` : `Meta de hoje: ${fmt(meta)}.`,
     profit,

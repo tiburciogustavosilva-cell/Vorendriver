@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { auth } from '../api/client.js';
+import { wordsFor } from '../lib/words.js';
 
 const AuthContext = createContext(null);
 
@@ -24,6 +25,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => setUser(await auth.login(email, password)), []);
   const register = useCallback(async (email, password) => setUser(await auth.register(email, password)), []);
+  const setProfession = useCallback(async (profession) => setUser(await auth.setProfession(profession)), []);
   const logout = useCallback(async () => {
     try {
       await auth.logout();
@@ -32,7 +34,9 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  return <AuthContext.Provider value={{ user, error, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, error, login, register, setProfession, logout }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);
+/** Textos conforme a profissão (carro/moto, Uber/entregas...). */
+export const useWords = () => wordsFor(useAuth().user?.profession);

@@ -7,7 +7,7 @@ const perKm = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 3,
 
 function deadlineLabel(d) {
   if (!d.bills.length) return `até ${dm(d.date)} (fim dos próximos ${HORIZON_DAYS} dias)`;
-  return `até ${dm(d.date)} · ${d.bills.map((b) => b.item.description).join(', ')}`;
+  return `até ${dm(d.date)}: ${d.bills.map((b) => b.item.description).join(', ')}`;
 }
 
 /** Cálculo completo da meta, passo a passo (o mesmo que ficava em "Como a meta foi calculada"). */

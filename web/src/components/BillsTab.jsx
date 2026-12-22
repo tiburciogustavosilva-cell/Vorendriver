@@ -1,98 +1,112 @@
-import { catIcon } from '../lib/categories.js';
+import { useWords } from '../hooks/useAuth.jsx';
 import { fmt, groupByDate } from '../lib/format.js';
 import { WEEKDAYS, isDayOff } from '../lib/driver.js';
 import { HORIZON_DAYS } from '../lib/uberGoal.js';
+import Icon, { IconTile } from '../nav/Icon.jsx';
+import { useNav } from '../nav/router.jsx';
+import { EmptyState } from '../ui/States.jsx';
 import Alerts from './Alerts.jsx';
 
 const when = (days) => (days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`);
 
-function Status({ b }) {
-  if (b.kind === 'income') return <span className="bill-status ok">a receber</span>;
-  if (b.shortfall > 0.5) return <span className="bill-status danger">faltam {fmt(b.shortfall)}</span>;
-  return <span className="bill-status ok">coberta no ritmo atual</span>;
+function Bill({ b }) {
+  const w = useWords();
+  const income = b.kind === 'income';
+  const short = !income && b.shortfall > 0.5;
+  return (
+    <div className="item">
+      <IconTile name={w.icon(b.item.category)} tone={income ? 'green' : short ? 'red' : 'blue'} />
+      <span className="item-main">
+        <strong>{b.item.description}</strong>
+        <small className={short ? 'danger-text' : ''}>{income ? 'a receber' : short ? `faltam ${fmt(b.shortfall)}` : 'coberta no ritmo atual'}</small>
+      </span>
+      <span className="item-value">
+        <strong className={income ? 'positive' : ''}>{income ? `+ ${fmt(b.amount)}` : fmt(b.amount)}</strong>
+      </span>
+    </div>
+  );
 }
 
-// Calendário de contas dos próximos 30 dias, com a projeção "nesse ritmo"
+// Contas dos próximos 30 dias, com a projeção "nesse ritmo"
 export default function BillsTab({ goal, alerts }) {
-  if (!goal)
-    return <div className="goal-alt">O calendário de contas mostra os próximos {HORIZON_DAYS} dias a partir de hoje. Volte para o mês atual.</div>;
-
+  const { openSheet } = useNav();
   const { schedule, pace } = goal;
   const bills = schedule.filter((b) => b.kind === 'expense');
-  const totalBills = bills.reduce((a, b) => a + b.amount, 0);
-  const totalIncome = schedule.filter((b) => b.kind === 'income').reduce((a, b) => a + b.amount, 0);
-  const totalShort = bills.reduce((a, b) => a + b.shortfall, 0);
-  const groups = groupByDate(schedule, 'iso');
+  const total = (list) => list.reduce((a, b) => a + b.amount, 0);
+  const income = total(schedule.filter((b) => b.kind === 'income'));
+  const short = bills.reduce((a, b) => a + b.shortfall, 0);
+
+  if (!schedule.length)
+    return (
+      <div className="tile">
+        <EmptyState
+          title="Nenhuma conta com vencimento"
+          text={`Cadastre suas contas com o dia do vencimento para ver os próximos ${HORIZON_DAYS} dias aqui.`}
+          action="Cadastrar conta"
+          onAction={() => openSheet({ type: 'gasto-fixo' })}
+        />
+      </div>
+    );
 
   return (
     <>
-      <div className="stat-grid">
-        <div className="stat">
-          <span className="label">Contas nos próximos {HORIZON_DAYS} dias</span>
-          <strong>{fmt(totalBills)}</strong>
-          <span className="hint">
-            {bills.length} {bills.length === 1 ? 'vencimento' : 'vencimentos'}
-          </span>
-        </div>
-        <div className="stat">
-          <span className="label">Ganhos fixos a receber</span>
-          <strong className="positive">{fmt(totalIncome)}</strong>
-          <span className="hint">no mesmo período</span>
-        </div>
-        <div className={`stat ${totalShort > 0.5 ? 'neg' : ''}`}>
-          <span className="label">Nesse ritmo, vai faltar</span>
-          <strong>{fmt(totalShort)}</strong>
-          <span className="hint">
-            ritmo: {fmt(pace.netPerDay)} líquidos por dia rodado{pace.fromData ? '' : ' (referência)'}
-          </span>
-        </div>
-      </div>
+      <section className="tile balance" aria-labelledby="a-vencer">
+        <h2 id="a-vencer" className="label">
+          A pagar nos próximos {HORIZON_DAYS} dias
+        </h2>
+        <strong className="huge">{fmt(total(bills))}</strong>
+        <dl className="rows">
+          <div>
+            <dt>Ganhos fixos a receber</dt>
+            <dd className={income > 0 ? 'positive' : ''}>{fmt(income)}</dd>
+          </div>
+          <div>
+            <dt>
+              Nesse ritmo, vai faltar
+              <small>
+                {fmt(pace.netPerDay)} líquidos por dia rodado{pace.fromData ? '' : ' (sua referência)'}
+              </small>
+            </dt>
+            <dd className={short > 0.5 ? 'negative' : 'positive'}>{short > 0.5 ? fmt(short) : 'nada'}</dd>
+          </div>
+        </dl>
+      </section>
 
       <Alerts alerts={alerts} />
 
-      <div className="list bill-agenda">
-        {!schedule.length ? (
-          <div className="empty">
-            Nenhuma conta com dia de vencimento nos próximos {HORIZON_DAYS} dias.
-            <br />
-            Cadastre o dia de vencimento em "Gastos fixos".
-          </div>
-        ) : (
-          groups.map(([iso, list]) => {
-            const d = list[0].date;
-            const off = isDayOff(d, goal.daysOff);
-            return (
-              <div className="day-group" key={iso}>
-                <div className="day-header">
-                  <span>
-                    {WEEKDAYS[d.getDay()]}, {d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
-                    {off ? ' · folga' : ''}
-                  </span>
-                  <span>{when(list[0].days)}</span>
-                </div>
+      <ol className="agenda">
+        {groupByDate(schedule, 'iso').map(([iso, list]) => {
+          const d = list[0].date;
+          return (
+            <li key={iso}>
+              <div className="agenda-date">
+                <strong>{d.getDate()}</strong>
+                <span>{d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span>
+              </div>
+              <div className="tile">
+                <p className="agenda-when">
+                  {WEEKDAYS[d.getDay()]}, {when(list[0].days)}
+                  {isDayOff(d, goal.daysOff) && <span className="tag">folga</span>}
+                </p>
                 {list.map((b) => (
-                  <div className={`item ${b.shortfall > 0.5 ? 'bill-short' : ''}`} key={`${b.kind}-${b.item.id}-${iso}`}>
-                    <span className="item-icon">{catIcon(b.item.category)}</span>
-                    <div className="item-main">
-                      <span className="item-title">{b.item.description}</span>
-                      <span className="item-sub">
-                        <Status b={b} />
-                        {b.kind === 'expense' && ` · ${b.workDays} ${b.workDays === 1 ? 'dia' : 'dias'} de trabalho até lá`}
-                      </span>
-                    </div>
-                    <span className={`item-amount ${b.kind === 'income' ? 'positive' : ''}`}>{fmt(b.amount)}</span>
-                  </div>
+                  <Bill key={`${b.kind}-${b.item.id}`} b={b} />
                 ))}
               </div>
-            );
-          })
-        )}
-      </div>
-      <p className="muted small">
-        Projeção: saldo disponível hoje ({fmt(goal.available)}) + {fmt(pace.netPerDay)} por dia de trabalho (faturamento − combustível −
-        reserva) + ganhos fixos − contas − gastos do dia a dia previstos ({fmt(goal.variable.perDay)}/dia). Contas sem dia de vencimento
-        não aparecem aqui.
-      </p>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="explain tile">
+        <summary>
+          Como essa previsão é feita
+          <Icon name="down" size={18} />
+        </summary>
+        <p className="muted small">
+          Saldo disponível hoje ({fmt(goal.available)}), mais {fmt(pace.netPerDay)} por dia de trabalho (faturamento menos combustível e
+          reserva) e os ganhos fixos, menos as contas e os gastos do dia a dia previstos ({fmt(goal.variable.perDay)} por dia). Contas sem
+          dia de vencimento não aparecem aqui.
+        </p>
+      </details>
     </>
   );
 }

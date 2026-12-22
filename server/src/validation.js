@@ -42,11 +42,11 @@ export const schemas = {
       amount: positiveMoney,
       fuel: z.coerce.number('Combustível inválido.').min(0, 'Combustível inválido.').optional().default(0),
       km_total: optionalNumber(0, 5000, 'Km rodado inválido.'),
-      km_empty: optionalNumber(0, 5000, 'Km sem passageiro inválido.'),
+      km_empty: optionalNumber(0, 5000, 'Km vazio inválido.'),
       hours: optionalNumber(0, 24, 'As horas trabalhadas devem ficar entre 0 e 24.'),
     })
     .refine((d) => d.km_empty == null || d.km_total == null || d.km_empty <= d.km_total, {
-      message: 'O km sem passageiro não pode ser maior que o km rodado.',
+      message: 'O km vazio não pode ser maior que o km rodado.',
     }),
   maintenanceItem: z.object({
     description,
@@ -54,7 +54,7 @@ export const schemas = {
     interval_km: z.number('Informe a duração em km.').int('Informe a duração em km.').min(1, 'Informe a duração em km.').max(2000000, 'Duração em km inválida.'),
   }),
   settings: z.object({
-    car_value: money(0, 'Valor do carro inválido.'),
+    car_value: money(0, 'Valor do veículo inválido.'),
     depreciation_pct: z.number('Depreciação inválida.').min(0, 'Depreciação inválida.').max(100, 'Depreciação inválida.'),
     days_off: z
       .array(z.number().int().min(0).max(6), 'Folgas inválidas.')
@@ -93,6 +93,7 @@ export const schemas = {
       .min(6, 'A senha precisa ter pelo menos 6 caracteres.')
       .max(200, 'Senha muito longa.'),
   }),
+  profession: z.object({ profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.') }),
   range: z.object({ start: isoDate.optional(), end: isoDate.optional() }),
 };
 

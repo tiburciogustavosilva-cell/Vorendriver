@@ -23,16 +23,16 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
     const full = this.props.full;
     return (
-      <div className={full ? 'container' : undefined}>
-        <div className="panel error-box" role="alert">
-          <strong>⚠️ Algo deu errado {full ? 'ao abrir o app' : 'nesta parte da tela'}.</strong>
+      <div className={full ? 'error-page' : undefined}>
+        <div className="tile error-box" role="alert">
+          <strong>Algo deu errado {full ? 'ao abrir o app' : 'nesta parte da tela'}.</strong>
           <p className="muted small">
             Seus dados estão salvos. Tente de novo; se continuar, recarregue a página.
             <br />
             <code>{String(this.state.error?.message || this.state.error)}</code>
           </p>
           <div className="actions">
-            <button type="button" className="btn" onClick={() => this.setState({ error: null })}>
+            <button type="button" className="btn primary" onClick={() => this.setState({ error: null })}>
               Tentar de novo
             </button>
             {full && (

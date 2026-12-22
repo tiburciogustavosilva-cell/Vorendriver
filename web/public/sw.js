@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data && event.data.text() };
   }
-  const title = data.title || 'Controle Financeiro';
+  const title = data.title || 'Voren Driver';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',

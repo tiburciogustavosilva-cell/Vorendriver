@@ -3,9 +3,11 @@ import { fmt, parseISODate, toISODate } from '../lib/format.js';
 import { addDays, maintenanceRatePerKm, monthDriverStats, WEEKDAYS } from '../lib/driver.js';
 import { computeCarState } from '../lib/carState.js';
 import { useData } from '../data/DataProvider.jsx';
+import { useWords } from '../hooks/useAuth.jsx';
 import { useNav } from '../nav/router.jsx';
-import Icon from '../nav/Icon.jsx';
-import CarSvg from '../components/home/CarSvg.jsx';
+import Icon, { IconTile } from '../nav/Icon.jsx';
+import { Skeleton } from '../ui/States.jsx';
+import Vehicle from '../components/home/Vehicle.jsx';
 import PushPrompt from '../components/home/PushPrompt.jsx';
 import GoalCalc from '../components/GoalCalc.jsx';
 
@@ -17,6 +19,7 @@ function mainAlert(alerts) {
 }
 
 function GoalExplain({ g, settings }) {
+  const w = useWords();
   const lines = [
     {
       label: 'Contas e gastos do dia a dia',
@@ -27,12 +30,15 @@ function GoalExplain({ g, settings }) {
           : 'o seu saldo já paga as contas dos próximos 30 dias',
     },
     { label: 'Combustível', value: fmt(g.pace.fuelPerDay), hint: 'média por dia rodado' },
-    { label: 'Manutenção do carro', value: fmt(g.pace.maintPerDay), hint: 'pneus, óleo e freios, pelo km' },
+    { label: `Manutenção ${w.ofVehicle}`, value: fmt(g.pace.maintPerDay), hint: 'pneus, óleo e freios, pelo km' },
     { label: 'Reservas', value: fmt(g.personal.ideal), hint: 'emergência, IPVA, férias…' },
   ];
   return (
     <details className="explain">
-      <summary>Entender minha meta</summary>
+      <summary>
+        Entender minha meta
+        <Icon name="down" size={18} />
+      </summary>
       <ul className="explain-lines">
         {lines.map((l) => (
           <li key={l.label}>
@@ -55,60 +61,101 @@ function GoalExplain({ g, settings }) {
         </p>
       )}
       <details className="explain-full">
-        <summary>Ver cálculo completo</summary>
+        <summary>
+          Ver cálculo completo
+          <Icon name="down" size={18} />
+        </summary>
         <GoalCalc g={g} settings={settings} />
       </details>
     </details>
   );
 }
 
-function GoalCard({ g, car, settings }) {
-  const pct = g.meta > 0 ? Math.min(100, (g.todayRevenue / g.meta) * 100) : 100;
+/** Barra da meta desenhada como a estrada do logo, com uma placa na meta mínima. */
+function GoalRoad({ value, meta, min }) {
+  const pct = meta > 0 ? Math.min(100, (value / meta) * 100) : 100;
+  const minPct = meta > 0 ? Math.min(100, (min / meta) * 100) : 100;
+  return (
+    <div
+      className="road"
+      role="progressbar"
+      aria-label="Faturamento de hoje em relação à meta"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(meta)}
+      aria-valuenow={Math.min(Math.round(value), Math.round(meta))}
+      aria-valuetext={`${fmt(value)} de ${fmt(meta)}`}
+    >
+      <div className={`road-fill ${pct >= 100 ? 'done' : ''}`} style={{ transform: `translateX(${pct - 100}%)` }} />
+      <span className="road-line" />
+      {minPct < 99 && <span className={`road-min ${pct >= minPct ? 'hit' : ''}`} style={{ left: `${minPct}%` }} />}
+    </div>
+  );
+}
+
+function GoalCard({ g, car, settings, todayLog, openSheet }) {
+  const w = useWords();
   const minHit = g.todayRevenue > 0 && g.todayRevenue >= g.levels.min - 0.005;
   const hasDream = g.personal.dream > 0;
-  const nextDay = `${WEEKDAYS[g.nextDay.getDay()].toLowerCase()}, ${g.nextDay.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+  const nextDay = `${WEEKDAYS[g.nextDay.getDay()].toLowerCase()}, ${dm(toISODate(g.nextDay))}`;
   return (
-    <section className={`tile hero state-${car.state}`} aria-labelledby="meta-hoje">
-      <div className="hero-top">
-        <CarSvg state={car.state} color={settings.car_color} accessory={settings.car_accessory} title={`Carrinho: ${car.title}`} />
+    <section className="tile hero" aria-labelledby="meta-hoje">
+      <figure className="hero-figure">
+        <div className="hero-scene">
+          <Vehicle state={car.state} color={settings.car_color} accessory={settings.car_accessory} moto={w.vehicle === 'moto'} />
+        </div>
+        <figcaption className="hero-mood">
+          <Icon name={`mood-${car.state}`} size={20} />
+          <span>
+            <strong>{w.moods[car.state]}</strong>: {car.why}
+          </span>
+        </figcaption>
+      </figure>
+      <div className="hero-body">
         <h2 id="meta-hoje" className="hero-msg">
           {car.message}
         </h2>
-      </div>
+        {car.state !== 'medium' && car.sub && !g.todayOff && <p className="hero-note">{car.sub}</p>}
 
-      {g.todayOff ? (
-        <p className="hero-sub">
-          Meta do próximo dia de trabalho ({nextDay}): <strong>{fmt(g.meta)}</strong>
-        </p>
-      ) : (
-        <>
-          <div
-            className="progress"
-            role="progressbar"
-            aria-label="Faturamento de hoje em relação à meta"
-            aria-valuemin={0}
-            aria-valuemax={Math.round(g.meta)}
-            aria-valuenow={Math.round(g.todayRevenue)}
-          >
-            <div style={{ width: `${pct}%` }} className={pct >= 100 ? 'done' : ''} />
-          </div>
-          <p className="hero-amounts">
-            <strong>{fmt(g.todayRevenue)}</strong> de {fmt(g.meta)}
+        {g.todayOff ? (
+          <p className="hero-amount">
+            <strong>{fmt(g.meta)}</strong>
+            <span>é a meta do próximo dia de trabalho ({nextDay})</span>
           </p>
-          <p className="hero-sub">
-            Mínima para pagar as contas: <strong>{fmt(g.levels.min)}</strong>
-            {minHit && <span className="ok-text"> · batida ✓</span>}
-            {hasDream && (
-              <>
-                <br />
-                Meta dos sonhos: <strong>{fmt(g.levels.dream)}</strong>
-              </>
-            )}
-          </p>
-        </>
-      )}
-      {car.state !== 'medium' && car.sub && <p className="hero-note">{car.sub}</p>}
-      <GoalExplain g={g} settings={settings} />
+        ) : (
+          <>
+            <p className="hero-amount">
+              <strong>{fmt(g.todayRevenue)}</strong>
+              <span>de {fmt(g.meta)}</span>
+            </p>
+            <GoalRoad value={g.todayRevenue} meta={g.meta} min={g.levels.min} />
+            <dl className="hero-levels">
+              <div>
+                <dt>Mínima, paga as contas</dt>
+                <dd>
+                  {fmt(g.levels.min)}
+                  {minHit && (
+                    <span className="ok-text">
+                      <Icon name="done" size={18} weight="fill" /> batida
+                    </span>
+                  )}
+                </dd>
+              </div>
+              {hasDream && (
+                <div>
+                  <dt>Dos sonhos</dt>
+                  <dd>{fmt(g.levels.dream)}</dd>
+                </div>
+              )}
+            </dl>
+          </>
+        )}
+
+        <button type="button" className="btn primary xl block" onClick={() => openSheet(todayLog ? { type: 'dia', editLog: todayLog } : { type: 'dia' })}>
+          <Icon name={todayLog ? 'edit' : 'plus'} size={22} weight="bold" />
+          {todayLog ? 'Editar dia de hoje' : 'Lançar meu dia'}
+        </button>
+        <GoalExplain g={g} settings={settings} />
+      </div>
     </section>
   );
 }
@@ -116,56 +163,53 @@ function GoalCard({ g, car, settings }) {
 function BillsStatus({ g, alerts, go }) {
   const alert = mainAlert(alerts);
   const hasBills = g.occurrences.some((o) => o.kind === 'expense');
-  if (alert)
-    return (
-      <section className={`tile status ${alert.level}`} aria-label="Situação das contas">
-        <Icon name="alert" />
-        <p>
-          <strong>{alert.level === 'danger' ? 'Atenção: ' : 'Conta perto: '}</strong>
-          {alert.text}
-        </p>
-        <button type="button" className="link-btn" onClick={() => go({ tela: 'contas', parte: 'vencer' })}>
-          Ver contas
-        </button>
-      </section>
-    );
+  const tone = alert ? (alert.level === 'danger' ? 'red' : 'amber') : 'green';
+  const title = alert ? (alert.level === 'danger' ? 'Atenção às contas' : 'Conta perto de vencer') : hasBills ? 'Contas cobertas' : 'Nenhuma conta a vencer';
+  const text = alert ? alert.text : hasBills ? 'No ritmo atual, dá para pagar tudo dos próximos 30 dias.' : 'Cadastre suas contas para a meta ficar certa.';
   return (
-    <section className="tile status ok" aria-label="Situação das contas">
-      <Icon name="check" />
-      <p>{hasBills ? 'Contas cobertas no ritmo atual.' : 'Nenhuma conta com vencimento nos próximos 30 dias.'}</p>
-      <button
-        type="button"
-        className="link-btn"
-        onClick={() => go(hasBills ? { tela: 'contas', parte: 'vencer' } : { tela: 'contas', parte: 'fixos' })}
-      >
-        {hasBills ? 'Ver contas' : 'Cadastrar contas'}
-      </button>
-    </section>
+    <button type="button" className={`tile status ${tone}`} onClick={() => go({ tela: 'contas', parte: alert || hasBills ? 'vencer' : 'fixos' })}>
+      <IconTile name={alert ? 'alert' : hasBills ? 'done' : 'bills'} tone={tone} />
+      <span className="status-text">
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </span>
+      <Icon name="right" size={20} className="chev" />
+    </button>
   );
 }
 
-function Streak({ streak }) {
+function Streak({ stats, buddy }) {
+  const streak = stats?.streak;
   if (!streak) return null;
   const last = streak.pending?.length ? streak.pending.at(-1) : null;
-  let text;
-  if (streak.current > 0)
-    text = (
-      <>
-        🔥 <strong>{streak.current}</strong> {streak.current === 1 ? 'dia seguido' : 'dias seguidos'} com lançamento
-        {streak.best > streak.current && <span className="muted"> · recorde {streak.best}</span>}
-      </>
-    );
-  else if (streak.best > 0) text = `Lance hoje para começar uma nova sequência (seu recorde é ${streak.best}).`;
-  else text = 'Lance o primeiro dia para começar sua sequência.';
+  const next = stats.nextTier;
   return (
-    <div className="streak-line">
-      <p>{text}</p>
+    <section className="tile streak" aria-label="Sequência de lançamentos">
+      <div className="streak-top">
+        <Icon name="flame" size={34} weight={streak.current > 0 ? 'fill' : 'duotone'} className={streak.current > 0 ? 'hot' : ''} />
+        <p>
+          <strong>
+            {streak.current} {streak.current === 1 ? 'dia seguido' : 'dias seguidos'}
+          </strong>
+          <span>{streak.best > streak.current ? `Seu recorde é ${streak.best}` : streak.current > 0 ? 'É o seu recorde' : 'Lance hoje para começar'}</span>
+        </p>
+      </div>
+      {next && (
+        <>
+          <div className="meter" aria-hidden="true">
+            <div style={{ width: `${Math.min(100, (streak.current / next) * 100)}%` }} />
+          </div>
+          <p className="muted small">
+            Com {next} dias seguidos você libera cor e acessório novos para {buddy === 'moto' ? 'a moto' : 'o carrinho'}.
+          </p>
+        </>
+      )}
       {last && (
         <p className="muted small">
           Faltou lançar {dm(last)}? Dá tempo até {dm(toISODate(addDays(parseISODate(last), 2)))} sem perder a sequência.
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -174,6 +218,7 @@ export default function Home() {
   const { goal, data, driver, alerts, todayLog, year, month } = useData();
   const { go, openSheet } = useNav();
   const { settings, stats } = driver;
+  const w = useWords();
 
   const car = useMemo(
     () =>
@@ -201,46 +246,26 @@ export default function Home() {
     [driver.monthLogs, driver.maintItems, data, settings, year, month]
   );
 
-  if (!goal || !car)
-    return (
-      <div className="app-screen home-screen" aria-busy="true">
-        <div className="tile skeleton hero-skeleton" />
-        <div className="tile skeleton" />
-        <p className="sr-only">Carregando sua meta…</p>
-      </div>
-    );
+  if (!goal || !car) return <Skeleton rows={3} tall />;
 
   return (
-    <div className="app-screen home-screen">
-      <GoalCard g={goal} car={car} settings={settings} />
-
-      <button
-        type="button"
-        className="btn primary block xl launch-cta"
-        onClick={() => openSheet(todayLog ? { type: 'dia', editLog: todayLog } : { type: 'dia' })}
-      >
-        <Icon name={todayLog ? 'edit' : 'plus'} />
-        {todayLog ? 'Editar dia de hoje' : 'Lançar meu dia'}
-      </button>
-
-      <BillsStatus g={goal} alerts={alerts} go={go} />
-
-      <section className="tile profit-card" aria-labelledby="lucro-mes">
-        <div>
-          <h2 id="lucro-mes" className="card-label">
+    <div className="home-grid">
+      <GoalCard g={goal} car={car} settings={settings} todayLog={todayLog} openSheet={openSheet} />
+      <div className="home-side">
+        <BillsStatus g={goal} alerts={alerts} go={go} />
+        <section className="tile profit-card" aria-labelledby="lucro-mes">
+          <h2 id="lucro-mes" className="label">
             Lucro real do mês
           </h2>
           <strong className={`big ${month$.profit < 0 ? 'negative' : ''}`}>{fmt(month$.profit)}</strong>
-          <p className="muted small">faturamento − combustível − manutenção − custos do carro</p>
-        </div>
-        <button type="button" className="link-btn" onClick={() => go({ tela: 'resultados', parte: 'resumo' })}>
-          Ver detalhes
-        </button>
-      </section>
-
-      <PushPrompt hasLaunch={Boolean(stats?.hasLaunch)} onOpenSettings={() => go({ tela: 'mais', item: 'avisos' })} />
-
-      <Streak streak={stats?.streak} />
+          <p className="muted small">O que sobrou do faturamento depois de combustível, manutenção e custos {w.ofVehicle}.</p>
+          <button type="button" className="btn soft" onClick={() => go({ tela: 'resultados', parte: 'resumo' })}>
+            Ver detalhes
+          </button>
+        </section>
+        <PushPrompt hasLaunch={Boolean(stats?.hasLaunch)} onOpenSettings={() => go({ tela: 'mais', item: 'avisos' })} />
+        <Streak stats={stats} buddy={w.buddy} />
+      </div>
     </div>
   );
 }

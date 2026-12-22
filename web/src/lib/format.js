@@ -27,8 +27,6 @@ export const monthRange = (year, month) => ({
   end: toISODate(new Date(year, month + 1, 1)),
 });
 export const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
-export const defaultDate = (year, month) =>
-  isCurrentMonth(year, month) ? toISODate(new Date()) : toISODate(new Date(year, month, 1));
 export const monthLabel = (year, month) => {
   const label = new Date(year, month, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   return label.charAt(0).toUpperCase() + label.slice(1);

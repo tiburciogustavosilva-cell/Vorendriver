@@ -55,7 +55,7 @@ async function pickNotification(user, local) {
   if (user.notify_reminder && !isOff && !launchedToday)
     return {
       kind: 'reminder',
-      title: '🚗 Como foi o dia?',
+      title: '🛣️ Como foi o dia?',
       body: 'Lance os ganhos e gastos de hoje. Leva menos de um minuto e mantém a sua sequência.',
       url: '/',
       tag: 'reminder',

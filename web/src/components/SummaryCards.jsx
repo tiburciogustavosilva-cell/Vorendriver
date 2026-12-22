@@ -1,66 +1,65 @@
 import { daysInMonth, fmt, isCurrentMonth, sum, toISODate } from '../lib/format.js';
+import Icon from '../nav/Icon.jsx';
 
+/** Saldo do mês em destaque; ganhos e gastos explicam de onde ele vem. */
 export default function SummaryCards({ data, year, month }) {
   const activeFixed = data.fixed.filter((f) => f.active);
   const fixedTotal = sum(activeFixed);
   const dailyTotal = sum(data.daily);
-
-  const activeFixedIncome = data.fixedIncome.filter((f) => f.active);
-  const fixedIncomeTotal = sum(activeFixedIncome);
+  const fixedIncomeTotal = sum(data.fixedIncome.filter((f) => f.active));
   const variableIncomeTotal = sum(data.income);
   const incomeTotal = fixedIncomeTotal + variableIncomeTotal;
-  const balance = incomeTotal - fixedTotal - dailyTotal;
+  const spent = fixedTotal + dailyTotal;
+  const balance = incomeTotal - spent;
 
-  let today;
-  if (isCurrentMonth(year, month)) {
-    const iso = toISODate(new Date());
-    today = {
-      label: 'Gasto hoje',
-      value: sum(data.daily.filter((e) => e.spent_on === iso)),
-      hint: `média de ${fmt(dailyTotal / new Date().getDate())} por dia`,
-    };
-  } else {
-    today = { label: 'Média por dia', value: dailyTotal / daysInMonth(year, month), hint: 'gastos do dia a dia' };
-  }
+  const current = isCurrentMonth(year, month);
+  const now = new Date();
+  const average = dailyTotal / (current ? now.getDate() : daysInMonth(year, month));
+  const todaySpent = current ? sum(data.daily.filter((e) => e.spent_on === toISODate(now))) : 0;
+
+  const lines = (rows) =>
+    rows.map(([label, value]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{fmt(value)}</dd>
+      </div>
+    ));
 
   return (
-    <section className="cards">
-      <div className="card">
-        <span className="label">Ganhos do mês</span>
-        <strong className="positive">{fmt(incomeTotal)}</strong>
-        <span className="hint">
-          fixos {fmt(fixedIncomeTotal)} + outros {fmt(variableIncomeTotal)}
-        </span>
+    <section className="tile balance" aria-labelledby="saldo-mes">
+      <h2 id="saldo-mes" className="label">
+        Saldo do mês
+      </h2>
+      <strong className={`huge ${balance < 0 ? 'negative' : ''}`}>{fmt(balance)}</strong>
+      <div className="balance-sides">
+        <div>
+          <p className="side-title">
+            <Icon name="up" size={20} weight="bold" className="ok-text" /> Ganhos
+          </p>
+          <strong>{fmt(incomeTotal)}</strong>
+          <dl>
+            {lines([
+              ['Do mês', variableIncomeTotal],
+              ['Fixos', fixedIncomeTotal],
+            ])}
+          </dl>
+        </div>
+        <div>
+          <p className="side-title">
+            <Icon name="down-trend" size={20} weight="bold" className="danger-text" /> Gastos
+          </p>
+          <strong>{fmt(spent)}</strong>
+          <dl>
+            {lines([
+              ['Dia a dia', dailyTotal],
+              ['Fixos', fixedTotal],
+            ])}
+          </dl>
+        </div>
       </div>
-      <div className="card">
-        <span className="label">Gastos fixos</span>
-        <strong>{fmt(fixedTotal)}</strong>
-        <span className="hint">
-          {activeFixed.length} {activeFixed.length === 1 ? 'conta ativa' : 'contas ativas'}
-        </span>
-      </div>
-      <div className="card">
-        <span className="label">Gastos do dia a dia</span>
-        <strong>{fmt(dailyTotal)}</strong>
-        <span className="hint">
-          {data.daily.length} {data.daily.length === 1 ? 'lançamento' : 'lançamentos'}
-        </span>
-      </div>
-      <div className="card">
-        <span className="label">Total de gastos</span>
-        <strong className="negative">{fmt(fixedTotal + dailyTotal)}</strong>
-        <span className="hint">fixos + dia a dia</span>
-      </div>
-      <div className={`card highlight ${balance < 0 ? 'is-negative' : ''}`}>
-        <span className="label">Saldo do mês</span>
-        <strong>{fmt(balance)}</strong>
-        <span className="hint">ganhos − gastos</span>
-      </div>
-      <div className="card">
-        <span className="label">{today.label}</span>
-        <strong>{fmt(today.value)}</strong>
-        <span className="hint">{today.hint}</span>
-      </div>
+      <p className="muted small">
+        {current ? `Hoje você gastou ${fmt(todaySpent)}. ` : ''}A média do dia a dia é {fmt(average)} por dia.
+      </p>
     </section>
   );
 }
