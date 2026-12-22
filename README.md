@@ -2,48 +2,158 @@
 
 Sistema simples para controlar seus gastos:
 
+- **Tela inicial com o carrinho**: um carrinho animado mostra como está o dia, sempre com os valores reais e sem cobrança:
+  - **Feliz**: "Meta batida! Sobraram R$ X de lucro."
+  - **Médio**: "Faltam R$ X para hoje."
+  - **Cansado**: o dia acabou abaixo da meta, ou passaram 2 dias de trabalho sem lançamento. "Dia fraco acontece. Com + R$ X por dia, você recupera até [data]."
+  - **Descansando**: dia de folga, sem meta.
+- **Incentivo**:
+  - Ao salvar um lançamento aparecem na hora o lucro do dia e quanto falta para a meta.
+  - **Sequência**: dias seguidos com lançamento. As folgas não quebram a sequência, e dá para lançar um dia com até 2 dias de atraso.
+  - Sequências de 7, 15, 30 e 60 dias liberam cores e acessórios para o carrinho.
+  - **Resumo da semana**: lucro, melhor dia e comparação com a semana anterior.
+- **Notificações** no celular e no computador (veja [Notificações](#notificações)): lembrete de lançar o dia, conta vencendo (3 dias antes e no dia), meta batida e resumo semanal.
 - **Gastos fixos**: contas mensais (aluguel, internet, academia...). Os ativos contam no total de todo mês.
 - **Gastos do dia**: lançamentos do dia a dia (alimentação, combustível, mercado...).
 - **Ganhos**: freelas, vendas e outras entradas de dinheiro do mês.
 - **Ganhos fixos**: entradas mensais (salário etc.). Os ativos contam nos ganhos de todo mês.
 - **Resumo do mês**: ganhos, total de fixos, total do dia a dia, total de gastos, saldo (ganhos − gastos), gasto de hoje e divisão por categoria.
-- **Uber**: meta diária de faturamento calculada com seus dados e registro rápido do dia.
+- **Uber**: registro do dia com faturamento, combustível, km rodado (e km sem passageiro) e horas trabalhadas.
+  - **Três níveis de meta**: **mínima** (paga as contas, o dia a dia e o combustível), **ideal** (+ reserva de manutenção e reservas pessoais) e **dos sonhos** (+ objetivos).
+  - **Meta dinâmica por vencimento**: para cada conta dos próximos 30 dias, (contas até a data + gastos do dia a dia previstos − ganhos fixos − saldo disponível) ÷ dias de trabalho até a data, pulando as folgas. Vale o vencimento mais apertado, então uma conta de R$ 900 em 5 dias pesa mais que uma em 25. A meta é calculada no início do dia: se você fizer menos hoje, a de amanhã sobe.
+  - **Indicadores**: ganho, custo e lucro por km e por hora, e % de km sem passageiro.
+  - **Lucro real**: faturamento − combustível − reserva de manutenção − depreciação − parcela/aluguel/seguro (gastos com a categoria "Veículo").
+  - **Reserva de manutenção**: cada item (pneu, óleo, freio...) vira um custo por km. Ex.: pneus de R$ 1.600 a cada 40.000 km = R$ 0,04/km. Gastos lançados na categoria "Manutenção" saem da reserva.
+- **Reservas pessoais**: emergência, férias, IPVA, seguro, impostos/INSS e objetivos. Cada uma tem um valor e uma data, ou um valor por mês, e vira um valor por dia de trabalho na meta. O que você guarda sai do saldo disponível para as contas; o que você usa volta para ele.
+- **Simulador**:
+  - **E se...?**: gasolina mais cara e folgas a mais, com o efeito nas metas, no líquido do mês e na falta prevista para as contas.
+  - **Etanol ou gasolina**: custo por km pelo consumo real do seu carro (km/l), que o sistema também estima pelos seus registros de km e combustível.
+  - **Alugar ou financiar**: custo total e por mês no mesmo prazo, com juros, seguro, IPVA, manutenção, o que a entrada renderia e a revenda no fim.
+- **Contas (calendário)**: vencimentos e ganhos fixos dos próximos 30 dias, com aviso antecipado do tipo "nesse ritmo, vão faltar R$ 180 para o aluguel do dia 10".
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
-- Dados salvos no **Supabase**, com login por e-mail e senha. Cada usuário só vê os próprios dados.
+- Login por e-mail e senha. Cada usuário só vê os próprios dados.
 
-## Arquivos
+## Arquitetura
 
-| Arquivo | Para que serve |
+```
+Navegador ──► web/ (React + Vite, porta 5173)
+                │  /api/* (proxy do Vite)
+                ▼
+              server/ (Node + Express, porta 3001)
+                │  SQL (pg)
+                ▼
+              Postgres (Docker, porta 5432)
+```
+
+| Pasta / arquivo | Para que serve |
 |---|---|
-| `index.html` | Página do sistema |
-| `styles.css` | Visual |
-| `app.js` | Lógica (telas, cálculos, comunicação com o Supabase) |
-| `config.js` | **Sua URL e chave do Supabase** |
-| `supabase/schema.sql` | Script que cria as tabelas no banco |
+| `docker-compose.yml` | Sobe o Postgres no Docker |
+| `server/` | API: login (JWT em cookie httpOnly), CRUD dos lançamentos e registro do dia na Uber |
+| `server/db/schema.sql` | Tabelas do banco |
+| `server/scripts/import-supabase.js` | Importa os dados antigos do Supabase |
+| `web/` | Front-end React (telas, cálculos da meta e gráficos) |
+| `web/public/sw.js`, `web/public/manifest.webmanifest` | Service worker (recebe as notificações) e dados para instalar o app |
+| `web/scripts/make-icons.mjs` | Gera os ícones do app em `web/public/icons/` (`node web/scripts/make-icons.mjs`) |
 
-## Configuração (uma vez só)
+A segurança fica na API: toda consulta é filtrada pelo usuário logado. O front-end nunca acessa o banco diretamente.
 
-### 1. Criar o projeto no Supabase
-1. Acesse [supabase.com](https://supabase.com), crie uma conta e clique em **New project**.
-2. Aguarde o projeto terminar de ser criado.
+## Requisitos
 
-### 2. Criar as tabelas
-1. No painel do projeto, abra **SQL Editor** → **New query**.
-2. Cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
+- [Node.js](https://nodejs.org) 22 ou mais novo
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 
-### 3. Ligar o sistema ao seu projeto
-1. No Supabase, vá em **Project Settings** → **API** (ou **API Keys**).
-2. Copie a **Project URL** e a chave **anon** (ou **publishable**).
-3. Cole os dois valores no arquivo `config.js`.
+## Como rodar
 
-> A chave anon/publishable pode ficar no navegador: os dados são protegidos pelas regras de segurança (RLS) criadas no passo 2. **Nunca** use a chave `service_role`/`secret` aqui.
+```bash
+# 1. Instalar as dependências (raiz, server e web)
+npm run setup
 
-### 4. Cadastro sem e-mail
-O botão **Criar conta** cadastra o usuário direto em **Authentication**, já confirmado, sem enviar e-mail (função `create_user_no_email`, criada pelo `schema.sql`). Depois de criar, o sistema já entra automaticamente.
+# 2. Criar o arquivo de configuração da API
+cp server/.env.example server/.env
+#    e troque JWT_SECRET por um texto longo e aleatório:
+#    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
-### 5. Abrir o sistema
-- Jeito mais simples: dê dois cliques em `index.html`.
-- Ou, no VS Code, instale a extensão **Live Server**, clique com o botão direito em `index.html` → **Open with Live Server**.
+# 3. Subir o Postgres (com o Docker Desktop aberto)
+npm run db:up
 
-Na primeira vez, clique em **Criar conta**, cadastre seu e-mail e senha e pronto.
+# 4. Rodar a API e o front-end juntos
+npm run dev
+```
+
+Abra http://localhost:5173. Na primeira vez, clique em **Criar conta**.
+
+As tabelas são criadas automaticamente na primeira vez que o banco sobe. Para aplicar o `schema.sql` de novo num banco que já existe, rode `npm run db:migrate` (pode rodar quantas vezes quiser).
+
+## Notificações
+
+O servidor confere a cada minuto quem já chegou no horário escolhido e envia **no máximo 1 notificação por dia** por pessoa (Web Push com chaves VAPID). Se houver mais de um motivo no mesmo dia, a ordem de prioridade é:
+
+1. **Conta vencendo**, 3 dias antes ou no dia.
+2. **Lembrete de lançamento**. Não é enviado em dia de folga nem se o dia já foi lançado.
+3. **Meta batida.**
+4. **Resumo semanal**, uma vez por semana, se você rodou na semana anterior.
+
+A notificação não mostra valores em R$. Ao tocar nela, o app abre na tela certa (contas, Uber ou resumo da semana). Os avisos de conta também aparecem dentro do app, na tela inicial e na aba Contas.
+
+**Configuração**
+- Em **Tela inicial → 🔔 Notificações** você escolhe o horário, o fuso (o padrão é America/Sao_Paulo), os tipos de aviso e as folgas, ou desliga tudo. Cada aparelho é ativado separadamente.
+- O pedido de permissão só aparece depois do primeiro lançamento, num botão que explica para que servem os avisos.
+
+**Chaves VAPID**
+1. Gere as chaves com `npx web-push generate-vapid-keys`.
+2. Coloque as duas em `server/.env`, junto com um contato seu em `VAPID_SUBJECT` (`mailto:voce@exemplo.com`).
+3. A chave **privada fica só no servidor**. O navegador só recebe a pública.
+4. Sem as chaves, o app continua funcionando, apenas sem notificações.
+
+**No celular**
+- As notificações exigem **HTTPS**. Em `http://localhost` elas funcionam só no próprio computador.
+- Para usar no celular, publique o app com HTTPS. Para testar, um túnel como Cloudflare Tunnel ou ngrok resolve.
+- **iPhone/iPad** (iOS 16.4 ou mais novo): no Safari, toque em **Compartilhar → Adicionar à Tela de Início** e ative os avisos pelo ícone criado. O app mostra esse passo a passo quando abre no iPhone.
+
+## Trazer os dados do Supabase (uma vez só)
+
+O script copia os usuários (com as **mesmas senhas**) e todos os lançamentos, mantendo os mesmos IDs.
+
+1. No Supabase, abra **Project Settings → Database → Connection string** e copie a string do **Session pooler**. Troque `[YOUR-PASSWORD]` pela senha do banco. Se não lembrar a senha, dá para redefinir nessa mesma tela.
+2. Cole em `server/.env`:
+   ```
+   SUPABASE_DB_URL=postgresql://postgres.xxxx:SUA-SENHA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+   ```
+3. Com o banco local rodando (`npm run db:up`), rode:
+   ```bash
+   npm run db:import
+   ```
+   No final aparece uma tabela com quantas linhas vieram de cada tabela. Pode rodar de novo sem duplicar nada.
+4. Depois de conferir que está tudo certo, apague a linha `SUPABASE_DB_URL` do `server/.env`.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | API + front-end com recarga automática |
+| `npm run db:up` / `npm run db:down` | Liga / desliga o Postgres (os dados ficam no volume `pgdata`) |
+| `npm run db:migrate` | Aplica o `server/db/schema.sql` |
+| `npm run db:import` | Importa os dados do Supabase |
+| `docker compose exec db psql -U financa` | Abre o terminal SQL do banco |
+
+## API
+
+Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
+
+| Método | Rota | |
+|---|---|---|
+| POST | `/auth/register`, `/auth/login`, `/auth/logout` | Cadastro, login e saída |
+| GET | `/auth/me` | Usuário logado (ou `null`) |
+| GET | `/daily-expenses?start=&end=`, `/incomes?start=&end=` | Lançamentos com data no período (`start` ≤ data < `end`) |
+| GET | `/fixed-expenses`, `/fixed-incomes` | Lançamentos mensais |
+| POST / PATCH / DELETE | `/<recurso>` e `/<recurso>/:id` | Criar, alterar (inclui `{ "active": false }`) e excluir |
+| POST | `/uber/days` | `{ date, amount, fuel, km_total, km_empty, hours }`: grava o ganho, o combustível e os km/horas numa transação só |
+| PUT / DELETE | `/uber/days/:id` | Edita o dia inteiro (ganho, combustível, km e horas) ou exclui. Um registro por data: lançar de novo a mesma data responde 409 com o `dayId` existente |
+| GET | `/stats` | Sequência de lançamentos, recompensas liberadas e resumo das últimas semanas |
+| GET / PUT | `/settings` | Configurações do motorista (folgas, carro, combustível, cor e acessório do carrinho) |
+| GET / POST / PUT / DELETE | `/reserves`, `/reserves/:id/moves` | Reservas pessoais e o que foi guardado ou usado |
+| GET | `/push` | Chave pública VAPID, preferências e número de aparelhos ativados |
+| PUT | `/push/prefs` | Horário, fuso, tipos de aviso, ligado/desligado |
+| POST | `/push/subscribe`, `/push/unsubscribe`, `/push/test` | Ativar ou desativar este aparelho, enviar um teste |
+| GET | `/push/preview` | Qual notificação seria enviada agora, sem enviar |

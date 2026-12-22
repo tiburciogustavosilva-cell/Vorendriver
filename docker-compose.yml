@@ -1,0 +1,26 @@
+# Somente o banco de dados roda no Docker.
+# A API (server/) e o front-end (web/) rodam com npm na sua máquina.
+services:
+  db:
+    image: postgres:17
+    container_name: financa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: financa
+      POSTGRES_PASSWORD: financa
+      POSTGRES_DB: financa
+      TZ: America/Sao_Paulo
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Cria as tabelas na primeira vez que o banco sobe (volume vazio)
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financa -d financa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

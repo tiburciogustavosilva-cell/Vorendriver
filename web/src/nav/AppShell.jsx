@@ -1,0 +1,121 @@
+import { useEffect, useRef } from 'react';
+import { useData } from '../data/DataProvider.jsx';
+import { useNav } from './router.jsx';
+import Icon from './Icon.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
+import LaunchSheet from '../launch/LaunchSheet.jsx';
+import Home from '../screens/Home.jsx';
+import Results from '../screens/Results.jsx';
+import Bills from '../screens/Bills.jsx';
+import More, { MORE_ITEMS } from '../screens/More.jsx';
+
+const ITEMS = [
+  { id: 'inicio', label: 'Início', icon: 'home' },
+  { id: 'resultados', label: 'Resultados', icon: 'results' },
+  { id: 'lancar', label: 'Lançar', icon: 'plus' },
+  { id: 'contas', label: 'Contas', icon: 'bills' },
+  { id: 'mais', label: 'Mais', icon: 'more' },
+];
+const TITLES = { inicio: 'Hoje', resultados: 'Resultados', contas: 'Contas', mais: 'Mais' };
+
+function NavButtons({ nav, go, openSheet, badge, side }) {
+  return ITEMS.map((it) => {
+    if (it.id === 'lancar')
+      return (
+        <button key={it.id} type="button" className="nav-launch" onClick={() => openSheet({ type: 'dia' })}>
+          <span className="nav-launch-circle">
+            <Icon name="plus" size={side ? 22 : 28} />
+          </span>
+          <span className="nav-label">{it.label}</span>
+        </button>
+      );
+    const active = nav.tela === it.id;
+    return (
+      <button
+        key={it.id}
+        type="button"
+        className={`nav-item ${active ? 'active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => go({ tela: it.id })}
+      >
+        <span className="nav-icon">
+          <Icon name={it.icon} />
+          {it.id === 'contas' && badge > 0 && (
+            <span className="nav-badge" aria-label={`${badge} ${badge === 1 ? 'aviso' : 'avisos'}`}>
+              {badge}
+            </span>
+          )}
+        </span>
+        <span className="nav-label">{it.label}</span>
+      </button>
+    );
+  });
+}
+
+/** Estrutura do app: cabeçalho, conteúdo, barra inferior (celular) ou menu lateral (computador) e o painel Lançar. */
+export default function AppShell() {
+  const { nav, go, openSheet } = useNav();
+  const { alerts } = useData();
+  const headingRef = useRef();
+  const first = useRef(true);
+  const badge = alerts.filter((a) => a.level === 'danger').length;
+  const moreItem = nav.tela === 'mais' ? MORE_ITEMS.find((i) => i.id === nav.item) : null;
+
+  // Leitor de tela: ao trocar de tela, o foco vai para o título
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+  }, [nav.tela, nav.parte, nav.item]);
+
+  const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const Screen = { inicio: Home, resultados: Results, contas: Bills, mais: More }[nav.tela];
+
+  return (
+    <div className="app">
+      <a className="skip-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <aside className="side-nav" aria-label="Menu principal">
+        <div className="brand">💰 Controle Financeiro</div>
+        <nav>
+          <NavButtons nav={nav} go={go} openSheet={openSheet} badge={badge} side />
+        </nav>
+      </aside>
+
+      <div className="app-body">
+        <header className="app-header">
+          {moreItem ? (
+            <button type="button" className="icon-btn" onClick={() => window.history.back()} aria-label="Voltar para Mais">
+              <Icon name="left" />
+            </button>
+          ) : null}
+          <div>
+            <h1 tabIndex={-1} ref={headingRef}>
+              {moreItem ? moreItem.label : TITLES[nav.tela]}
+            </h1>
+            {nav.tela === 'inicio' && <p className="header-date">{today}</p>}
+          </div>
+        </header>
+
+        <main id="conteudo" className="app-main">
+          <ErrorBoundary resetKey={`${nav.tela}-${nav.parte}-${nav.item}`}>
+            <Screen />
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      <nav className="bottom-nav" aria-label="Menu principal">
+        <NavButtons nav={nav} go={go} openSheet={openSheet} badge={badge} />
+      </nav>
+
+      {nav.sheet && (
+        <ErrorBoundary resetKey={JSON.stringify(nav.sheet.type)}>
+          <LaunchSheet key={nav.sheet.editLog?.id || nav.sheet.editItem?.id || nav.sheet.type} sheet={nav.sheet} />
+        </ErrorBoundary>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,130 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { fmt, parseISODate, toISODate } from '../lib/format.js';
+import { maintenanceRatePerKm } from '../lib/driver.js';
+import { billAlerts, computeDynamicGoal } from '../lib/uberGoal.js';
+import { todayProfit } from '../lib/carState.js';
+import { useDriverData } from '../hooks/useDriverData.js';
+import { useMonthData } from '../hooks/useMonthData.js';
+import { useToast } from '../hooks/useToast.jsx';
+import { useNav } from '../nav/router.jsx';
+
+const DataContext = createContext(null);
+
+const ym = (d) => ({ year: d.getFullYear(), month: d.getMonth() });
+
+/**
+ * Dados do mês ATUAL, sempre carregados: alimentam o Início, Contas e o Lançar.
+ * (Resultados carrega à parte o mês que a pessoa escolher.)
+ */
+export function DataProvider({ children }) {
+  const toast = useToast();
+  const { go } = useNav();
+  const onError = useCallback((msg) => toast(msg, 'error'), [toast]);
+
+  // Vira o dia com o app aberto: recarrega tudo para a meta ser a do novo dia
+  const [todayIso, setTodayIso] = useState(() => toISODate(new Date()));
+  const [{ year, month }, setYm] = useState(() => ym(new Date()));
+  const month$ = useMonthData(year, month, onError);
+  const { data, setData, reload, version } = month$;
+  const driver = useDriverData(year, month, version, onError);
+  const [refreshKey, setRefreshKey] = useState(0); // avisa Resultados (outro mês) para recarregar
+
+  useEffect(() => {
+    const check = () => {
+      const now = new Date();
+      const iso = toISODate(now);
+      setTodayIso((prev) => {
+        if (prev === iso) return prev;
+        setYm(ym(now));
+        reload();
+        return iso;
+      });
+    };
+    const timer = setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [reload]);
+
+  const goalInputs = useMemo(
+    () => ({
+      data,
+      recent: driver.recent,
+      monthLogs: driver.monthLogs,
+      settings: driver.settings,
+      maintItems: driver.maintItems,
+      reserves: driver.reserves,
+      reserveMoves: driver.reserveMoves,
+    }),
+    [data, driver.recent, driver.monthLogs, driver.settings, driver.maintItems, driver.reserves, driver.reserveMoves]
+  );
+  const goal = useMemo(
+    () => (driver.loaded && version > 0 ? computeDynamicGoal(goalInputs) : null),
+    // todayIso: a meta é do dia; muda quando vira o dia
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [driver.loaded, version, goalInputs, todayIso]
+  );
+  const alerts = useMemo(() => (goal ? billAlerts(goal) : []), [goal]);
+  const todayLog = useMemo(() => driver.monthLogs.find((l) => l.date === todayIso) || null, [driver.monthLogs, todayIso]);
+
+  const refresh = useCallback(() => {
+    reload();
+    setRefreshKey((k) => k + 1);
+  }, [reload]);
+
+  // Depois de salvar: espera os dados novos e mostra o lucro do dia e quanto falta para a meta
+  const [pending, setPending] = useState(null);
+  const announce = useCallback(
+    (info) => {
+      const p = { ...info, from: version };
+      setPending(p);
+      refresh();
+    },
+    [version, refresh]
+  );
+
+  useEffect(() => {
+    if (!pending || version <= pending.from || driver.syncedVersion !== version || !goal) return;
+    setPending(null);
+    const p = pending;
+    const rate = maintenanceRatePerKm(driver.maintItems);
+    let profitText;
+    if (p.day) {
+      const profit = p.day.amount - (p.day.fuel || 0) - (p.day.km_total || 0) * rate;
+      const dm = parseISODate(p.day.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      profitText = p.day.date === todayIso ? `Lucro de hoje: ${fmt(profit)}` : `Lucro do dia ${dm}: ${fmt(profit)}`;
+    } else {
+      profitText = `Lucro de hoje: ${fmt(todayProfit({ data, monthLogs: driver.monthLogs, maintItems: driver.maintItems }).profit)}`;
+    }
+    const left = goal.meta - goal.todayRevenue;
+    const status = goal.todayOff
+      ? 'hoje é folga, sem meta'
+      : left > 0.005
+        ? `faltam ${fmt(left)} para a meta`
+        : `você passou ${fmt(-left)} da meta`;
+    const actions = [{ label: 'Ver resultado', onClick: () => go({ tela: 'resultados', parte: 'resumo' }) }];
+    if (p.undo)
+      actions.push({
+        label: 'Desfazer',
+        onClick: async () => {
+          try {
+            await p.undo();
+            toast('Pronto, desfeito.', 'ok');
+          } catch (err) {
+            toast('Não deu para desfazer: ' + err.message, 'error');
+          }
+          refresh();
+        },
+      });
+    toast(`✅ ${p.title} ${profitText} · ${status}.`, 'ok', { duration: 8000, actions });
+  }, [pending, version, driver.syncedVersion, driver.maintItems, driver.monthLogs, goal, data, todayIso, toast, go, refresh]);
+
+  const value = {
+    year, month, todayIso, data, setData, reload, version, driver, goal, goalInputs, alerts, todayLog, refresh, refreshKey, announce,
+  };
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}
+
+export const useData = () => useContext(DataContext);
