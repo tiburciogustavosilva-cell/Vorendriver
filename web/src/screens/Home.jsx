@@ -6,7 +6,7 @@ import { useCar } from '../data/useCar.js';
 import { useWords } from '../hooks/useAuth.jsx';
 import { useNav } from '../nav/router.jsx';
 import Icon, { IconTile } from '../nav/Icon.jsx';
-import { Skeleton } from '../ui/States.jsx';
+import { ErrorState, Skeleton } from '../ui/States.jsx';
 import Vehicle from '../components/home/Vehicle.jsx';
 import PushPrompt from '../components/home/PushPrompt.jsx';
 import GoalCalc from '../components/GoalCalc.jsx';
@@ -235,7 +235,7 @@ function Streak({ stats, buddy }) {
 
 /** Início: sempre o dia de hoje. Meta, botão de lançar, situação das contas, lucro do mês e sequência. */
 export default function Home() {
-  const { goal, data, driver, alerts, todayLog, pending, year, month } = useData();
+  const { goal, data, driver, alerts, todayLog, pending, year, month, loadError, retryLoad } = useData();
   const { go, openSheet } = useNav();
   const { settings, stats } = driver;
   const w = useWords();
@@ -254,7 +254,16 @@ export default function Home() {
     [driver.monthLogs, driver.maintItems, data, settings, year, month]
   );
 
-  if (!goal || !car) return <Skeleton rows={3} tall />;
+  if (!goal || !car) {
+    if (loadError)
+      return (
+        <ErrorState
+          text="Não conseguimos falar com o servidor. Vamos tentar de novo sozinhos em alguns segundos."
+          onRetry={retryLoad}
+        />
+      );
+    return <Skeleton rows={3} tall />;
+  }
 
   return (
     <div className="home-grid">

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, parseISODate, toISODate } from '../lib/format.js';
 import { maintenanceRatePerKm } from '../lib/driver.js';
 import { billAlerts, computeDynamicGoal } from '../lib/uberGoal.js';
@@ -20,7 +20,17 @@ const ym = (d) => ({ year: d.getFullYear(), month: d.getMonth() });
 export function DataProvider({ children }) {
   const toast = useToast();
   const { go } = useNav();
-  const onError = useCallback((msg) => toast(msg, 'error'), [toast]);
+  // Não repete o mesmo aviso de erro enquanto as novas tentativas automáticas falham
+  const lastError = useRef({ msg: '', at: 0 });
+  const onError = useCallback(
+    (msg) => {
+      const now = Date.now();
+      if (lastError.current.msg === msg && now - lastError.current.at < 60000) return;
+      lastError.current = { msg, at: now };
+      toast(msg, 'error');
+    },
+    [toast]
+  );
 
   // Vira o dia com o app aberto: recarrega tudo para a meta ser a do novo dia
   const [todayIso, setTodayIso] = useState(() => toISODate(new Date()));
@@ -29,6 +39,29 @@ export function DataProvider({ children }) {
   const { data, setData, reload, version } = month$;
   const driver = useDriverData(year, month, version, onError);
   const [refreshKey, setRefreshKey] = useState(0); // avisa Resultados (outro mês) para recarregar
+
+  // Falha ao carregar (API reiniciando, sem internet…): mostra o erro e tenta de novo sozinho
+  const loadError = month$.error || driver.error || null;
+  const { retry: retryDriver } = driver;
+  const retryLoad = useCallback(() => {
+    if (month$.error) reload();
+    retryDriver();
+  }, [month$.error, reload, retryDriver]);
+  const failures = useRef(0);
+  useEffect(() => {
+    if (!loadError) {
+      failures.current = 0;
+      return;
+    }
+    // 2 s, 4 s, 8 s… até 30 s entre as tentativas; e na hora em que a internet volta
+    const wait = Math.min(30000, 2000 * 2 ** failures.current++);
+    const timer = setTimeout(retryLoad, wait);
+    window.addEventListener('online', retryLoad);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', retryLoad);
+    };
+  }, [loadError, retryLoad]);
 
   useEffect(() => {
     const check = () => {
@@ -141,6 +174,7 @@ export function DataProvider({ children }) {
 
   const value = {
     year, month, todayIso, data, setData, reload, version, driver, goal, goalInputs, alerts, todayLog, pending, refresh, refreshKey, announce, saved,
+    loadError, retryLoad,
   };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

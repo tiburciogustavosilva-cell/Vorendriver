@@ -22,6 +22,8 @@ export function useDriverData(year, month, version, onError) {
   const [stats, setStats] = useState(null); // sequência, recompensas e resumo semanal
   const [syncedVersion, setSyncedVersion] = useState(-1); // versão dos lançamentos que já está refletida aqui
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(null); // falha da carga principal (dias rodados + sequência)
+  const [attempt, setAttempt] = useState(0); // muda para tentar a carga de novo
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
@@ -76,17 +78,27 @@ export function useDriverData(year, month, version, onError) {
         setStats(s);
         setSyncedVersion(version);
         setLoaded(true);
+        setError(null);
       })
       .catch((err) => {
-        if (!cancelled && err.status !== 401) onErrorRef.current?.('Erro ao carregar dias rodados: ' + err.message);
+        if (cancelled || err.status === 401) return;
+        setError({ message: err.message }); // objeto novo a cada falha: agenda outra tentativa
+        onErrorRef.current?.('Erro ao carregar dias rodados: ' + err.message);
       });
     return () => {
       cancelled = true;
     };
-  }, [year, month, version]);
+  }, [year, month, version, attempt]);
+
+  // Tenta de novo tudo o que esta parte carrega (usado depois de uma falha)
+  const retry = useCallback(() => {
+    reloadConfig();
+    reloadReserves();
+    setAttempt((a) => a + 1);
+  }, [reloadConfig, reloadReserves]);
 
   return {
     settings, setSettings, maintItems, monthLogs, recent, loaded, reloadConfig, reserves, reserveMoves, reloadReserves,
-    stats, syncedVersion,
+    stats, syncedVersion, error, retry,
   };
 }

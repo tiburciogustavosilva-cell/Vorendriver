@@ -7,6 +7,7 @@ const EMPTY = { fixed: [], daily: [], income: [], fixedIncome: [] };
 // Carrega os lançamentos do mês selecionado (equivale ao antigo loadAll)
 export function useMonthData(year, month, onError) {
   const [data, setData] = useState(EMPTY);
+  const [error, setError] = useState(null); // mensagem da última falha (null quando carregou)
   const [version, setVersion] = useState(0); // muda a cada carga concluída
   const token = useRef(0);
   const onErrorRef = useRef(onError);
@@ -24,10 +25,12 @@ export function useMonthData(year, month, onError) {
       ]);
       if (my !== token.current) return; // chegou uma carga mais nova
       setData({ fixed, daily, income, fixedIncome });
+      setError(null);
       setVersion((v) => v + 1);
     } catch (err) {
       if (my !== token.current || err.status === 401) return;
       console.error(err);
+      setError({ message: err.message }); // objeto novo a cada falha: agenda outra tentativa
       onErrorRef.current?.('Erro ao carregar dados: ' + err.message);
     }
   }, [year, month]);
@@ -36,5 +39,5 @@ export function useMonthData(year, month, onError) {
     reload();
   }, [reload]);
 
-  return { data, setData, reload, version };
+  return { data, setData, reload, version, error };
 }
