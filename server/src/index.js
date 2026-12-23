@@ -11,6 +11,8 @@ import settingsRoutes from './routes/settings.js';
 import reservesRoutes from './routes/reserves.js';
 import statsRoutes from './routes/stats.js';
 import pushRoutes from './routes/push.js';
+import billingRoutes, { billingWebhook } from './routes/billing.js';
+import { requireAccess } from './billing.js';
 import { startNotifier } from './notifier.js';
 import { registerEntryRoutes } from './routes/entries.js';
 
@@ -29,9 +31,15 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+// Webhook do Asaas: sem login, autenticado pelo token do cabeçalho
+app.post('/api/billing/webhook', billingWebhook);
 
 // Daqui para baixo, tudo exige login
 app.use('/api', requireAuth);
+// Assinatura: aberta mesmo sem acesso, para dar para pagar
+app.use('/api/billing', billingRoutes);
+// Daqui para baixo, exige teste grátis ou assinatura em dia (402 se não tiver)
+app.use('/api', requireAccess);
 app.use('/api/uber', uberRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/reserves', reservesRoutes);

@@ -20,6 +20,8 @@ async function request(method, path, body) {
     err.status = res.status;
     err.data = data;
     if (res.status === 401 && path !== '/auth/login') window.dispatchEvent(new Event('auth:expired'));
+    // Teste grátis acabou ou assinatura vencida: o app troca para a tela de assinatura
+    if (res.status === 402) window.dispatchEvent(new Event('billing:required'));
     throw err;
   }
   return data;
@@ -75,6 +77,11 @@ export const api = {
     subscribe: (subscription) => request('POST', '/push/subscribe', subscription),
     unsubscribe: (endpoint) => request('POST', '/push/unsubscribe', { endpoint }),
     test: () => request('POST', '/push/test'),
+  },
+  billing: {
+    get: (sync) => request('GET', `/billing${sync ? '?sync=1' : ''}`),
+    checkout: (data) => request('POST', '/billing/checkout', data),
+    cancel: () => request('POST', '/billing/cancel'),
   },
   settings: {
     get: () => request('GET', '/settings'),

@@ -12,6 +12,7 @@ import { ProfessionPicker } from '../components/ProfessionScreen.jsx';
 import RideQuote from '../components/RideQuote.jsx';
 import SimulatorTab from '../components/SimulatorTab.jsx';
 import { Skeleton } from '../ui/States.jsx';
+import { SubscriptionSettings } from '../components/Subscription.jsx';
 
 export const moreItems = (w) => [
   { id: 'por-fora', group: 'Trabalho', icon: 'path', label: w.offApp },
@@ -20,6 +21,7 @@ export const moreItems = (w) => [
   { id: 'simulador', group: 'Trabalho', icon: 'calc', label: 'Simulador' },
   { id: 'avisos', group: 'App', icon: 'bell', label: 'Notificações' },
   { id: 'carrinho', group: 'App', icon: 'palette', label: `Personalizar ${w.buddy}` },
+  { id: 'assinatura', group: 'App', icon: 'crown', label: 'Assinatura' },
   { id: 'conta', group: 'App', icon: 'user', label: 'Conta e sair' },
 ];
 
@@ -145,6 +147,7 @@ export default function More() {
           <Skeleton rows={2} tall />
         ))}
       {item.id === 'simulador' && (goal ? <SimulatorTab inputs={goalInputs} goal={goal} driver={driver} /> : <Skeleton rows={2} tall />)}
+      {item.id === 'assinatura' && <SubscriptionSettings />}
       {item.id === 'conta' && <Account />}
     </div>
   );

@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { asyncHandler, HttpError } from '../errors.js';
 import { parse, schemas } from '../validation.js';
 import { clearSessionCookie, readSession, requireAuth, setSessionCookie } from '../auth.js';
+import { TRIAL_DAYS } from '../billing.js';
 
 const router = Router();
 
@@ -13,10 +14,10 @@ router.post(
     const { email, password } = parse(schemas.credentials, req.body);
     const hash = await bcrypt.hash(password, 10);
     const { rows } = await query(
-      `insert into users (email, password_hash) values ($1, $2)
+      `insert into users (email, password_hash, trial_ends_at) values ($1, $2, now() + make_interval(days => $3))
        on conflict (email) do nothing
        returning id, email, profession, tutorial_seen`,
-      [email, hash]
+      [email, hash, TRIAL_DAYS]
     );
     if (!rows.length) throw new HttpError(409, 'Este e-mail já está cadastrado. Faça login.');
     setSessionCookie(res, rows[0]);

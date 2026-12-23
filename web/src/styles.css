@@ -638,6 +638,14 @@ details[open] > summary .icon { transform: rotate(180deg); }
 .profession-pick strong { line-height: 1.2; }
 .profession-pick small { color: var(--ink-2); }
 
+/* ---------- Assinatura ---------- */
+.pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-methods .chip { align-items: flex-start; min-height: 72px; padding: 12px; }
+.pay-methods .chip strong, .pay-methods .chip small { display: block; }
+.pay-methods .chip small { margin-top: 2px; color: var(--ink-2); font-weight: 400; }
+a.btn { text-decoration: none; }
+.pay-note { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+
 /* ---------- Tela estreita ---------- */
 @media (max-width: 379px) {
   .tile:not(.hero, .preview, .menu-list, .buddy-card) { padding: 16px; }

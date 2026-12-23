@@ -197,3 +197,30 @@ create table if not exists notification_log (
   sent_at timestamptz not null default now(),
   primary key (user_id, sent_on)
 );
+
+-- -------------------------------------------------------------
+--  Assinatura mensal (Asaas)
+-- -------------------------------------------------------------
+-- Teste grátis: as contas que já existiam ganham 7 dias a partir desta migração.
+-- As contas novas recebem o valor no cadastro (BILLING_TRIAL_DAYS).
+alter table users add column if not exists trial_ends_at timestamptz;
+update users set trial_ends_at = now() + interval '7 days' where trial_ends_at is null;
+alter table users alter column trial_ends_at set default now() + interval '7 days';
+alter table users alter column trial_ends_at set not null;
+
+-- Uma linha por usuário que já começou a assinar. O CPF não fica aqui, só no Asaas.
+-- Tudo, menos credit_until, é cópia do Asaas, refeita a cada webhook ou "Já paguei".
+create table if not exists subscriptions (
+  user_id               uuid primary key references users (id) on delete cascade,
+  asaas_customer_id     text not null,
+  asaas_subscription_id text unique,
+  billing_type          text,                  -- PIX ou CREDIT_CARD
+  status                text not null default 'none' check (status in ('none', 'pending', 'active', 'overdue', 'canceled')),
+  paid_until            date,                  -- o último pagamento confirmado libera o app até esta data
+  credit_until          date,                  -- período pago de uma assinatura anterior (ao assinar de novo)
+  pending_invoice_url   text,                  -- página do Asaas para pagar a cobrança em aberto
+  pending_due_date      date,
+  pending_status        text,                  -- PENDING ou OVERDUE
+  synced_at             timestamptz,
+  updated_at            timestamptz not null default now()
+);

@@ -38,6 +38,7 @@ Sistema simples para controlar seus gastos:
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
 - **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
+- **Assinatura** (veja [Pagamentos](#pagamentos-asaas)): 7 dias grátis e depois R$ 9,90 por mês no Pix ou no cartão, pelo Asaas.
 
 ## Arquitetura
 
@@ -116,6 +117,32 @@ A notificação não mostra valores em R$. Ao tocar nela, o app abre na tela cer
 - Para usar no celular, publique o app com HTTPS. Para testar, um túnel como Cloudflare Tunnel ou ngrok resolve.
 - **iPhone/iPad** (iOS 16.4 ou mais novo): no Safari, toque em **Compartilhar → Adicionar à Tela de Início** e ative os avisos pelo ícone criado. O app mostra esse passo a passo quando abre no iPhone.
 
+## Pagamentos (Asaas)
+
+Conta nova ganha **7 dias grátis**. Depois, a assinatura custa **R$ 9,90 por mês**, no Pix ou no cartão de crédito. Sem pagamento, o app abre só a tela de assinar, e os dados continuam guardados.
+
+- **Como paga**: o app cria a assinatura no Asaas e abre a página de pagamento do próprio Asaas. O app nunca vê os dados do cartão, e o CPF vai só para o Asaas, sem ficar salvo no banco.
+- **Cartão**: renova sozinho todo mês. **Pix**: o Asaas gera uma cobrança por mês, e o app mostra o botão para pagar.
+- **Acesso**: cada pagamento confirmado libera o app até a próxima cobrança, com **3 dias de tolerância**. Quem assina durante o teste grátis só paga a primeira quando o teste acaba.
+- **Cancelar**: em Mais > Assinatura. O acesso continua até o fim do período já pago.
+- **Quem já tinha conta** ganha 7 dias a partir do `npm run db:migrate`.
+- **Sem `ASAAS_API_KEY`** a cobrança fica desligada e todo mundo usa o app de graça.
+
+O Asaas é a fonte da verdade. O webhook, o botão "Já paguei" e a volta da página de pagamento fazem o servidor reler a assinatura no Asaas. Então dá para testar no computador mesmo sem webhook.
+
+**Configurar (sandbox)**
+1. Rode `npm run db:migrate` (cria a tabela `subscriptions` e o teste grátis).
+2. No `server/.env`, coloque `ASAAS_API_KEY=` com a chave do sandbox, colada como está (começa com `$aact_`), e `ASAAS_ENV=sandbox`.
+3. Webhook, para o status mudar sozinho:
+   - Exponha a API com um túnel (`cloudflared tunnel --url http://localhost:3001` ou `ngrok http 3001`).
+   - No Asaas, abra **Integrações → Webhooks** e use a URL `https://SEU-TUNEL/api/billing/webhook`.
+   - Gere um token e coloque o mesmo valor em `ASAAS_WEBHOOK_TOKEN`.
+   - Marque os eventos de **cobranças** e de **assinaturas**.
+4. Para testar o bloqueio sem esperar 7 dias: `docker compose exec db psql -U financa -c "update users set trial_ends_at = now() where email = 'voce@exemplo.com'"`.
+5. Para simular o pagamento no sandbox, abra a cobrança no painel e confirme o pagamento, ou chame `POST https://api-sandbox.asaas.com/v3/sandbox/payment/{id}/confirm`. Depois toque em "Já paguei" no app.
+
+**Produção**: troque pela chave de produção, use `ASAAS_ENV=production` e cadastre o webhook com o endereço HTTPS real da API.
+
 ## Trazer os dados do Supabase (uma vez só)
 
 O script copia os usuários (com as **mesmas senhas**) e todos os lançamentos, mantendo os mesmos IDs.
@@ -164,3 +191,9 @@ Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
 | PUT | `/push/prefs` | Horário, fuso, tipos de aviso, ligado/desligado |
 | POST | `/push/subscribe`, `/push/unsubscribe`, `/push/test` | Ativar ou desativar este aparelho, enviar um teste |
 | GET | `/push/preview` | Qual notificação seria enviada agora, sem enviar |
+| GET | `/billing` (`?sync=1` relê no Asaas) | Teste grátis, assinatura e cobrança em aberto. Funciona mesmo sem acesso |
+| POST | `/billing/checkout` | `{ billingType: "PIX" ou "CREDIT_CARD", name?, cpfCnpj? }`: assina ou troca a forma de pagamento. Responde com o link da cobrança |
+| POST | `/billing/cancel` | Cancela a renovação |
+| POST | `/billing/webhook` | Webhook do Asaas (sem login; confere o cabeçalho `asaas-access-token`) |
+
+Sem teste grátis nem assinatura em dia, as rotas do app respondem **402** e o app mostra a tela de assinatura.

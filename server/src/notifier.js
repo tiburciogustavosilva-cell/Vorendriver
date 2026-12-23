@@ -13,6 +13,7 @@ import { pushEnabled, sendToUser } from './push.js';
 import { loadGoal } from './goalData.js';
 import { addDaysIso, localParts, mondayOf, weekdayOf } from './time.js';
 import { launchedDays, skippedDays } from './stats.js';
+import { hasAccessSql } from './billing.js';
 
 const INTERVAL_MS = 60 * 1000;
 
@@ -102,8 +103,11 @@ async function tick() {
   const { rows: users } = await query(
     `select p.*, coalesce(s.days_off, '{}') as days_off
        from notification_prefs p
+       join users u on u.id = p.user_id
        left join driver_settings s on s.user_id = p.user_id
-      where p.enabled and exists (select 1 from push_subscriptions x where x.user_id = p.user_id)`
+       left join subscriptions b on b.user_id = p.user_id
+      where p.enabled and exists (select 1 from push_subscriptions x where x.user_id = p.user_id)
+        and ${hasAccessSql('u', 'b')}`
   );
   for (const user of users) {
     try {

@@ -6,6 +6,26 @@ const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.')
   .refine((s) => !Number.isNaN(Date.parse(s)), 'Data inválida.');
 
+// CPF (11 dígitos) ou CNPJ (14), conferindo os dígitos verificadores
+export function isValidCpfCnpj(digits) {
+  if (!/^(\d{11}|\d{14})$/.test(digits) || /^(\d)\1+$/.test(digits)) return false;
+  const n = digits.split('').map(Number);
+  if (n.length === 11) {
+    const dv = (len) => {
+      const sum = n.slice(0, len).reduce((acc, d, i) => acc + d * (len + 1 - i), 0);
+      const r = (sum * 10) % 11;
+      return r === 10 ? 0 : r;
+    };
+    return dv(9) === n[9] && dv(10) === n[10];
+  }
+  const dv = (len) => {
+    const weights = len === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const r = n.slice(0, len).reduce((acc, d, i) => acc + d * weights[i], 0) % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(12) === n[12] && dv(13) === n[13];
+}
+
 const description = z
   .string('Informe uma descrição.')
   .trim()
@@ -95,6 +115,15 @@ export const schemas = {
   }),
   profession: z.object({ profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.') }),
   day: z.object({ date: isoDate }),
+  billingCheckout: z.object({
+    billingType: z.enum(['PIX', 'CREDIT_CARD'], 'Escolha Pix ou cartão de crédito.'),
+    name: z.string('Informe seu nome completo.').trim().min(3, 'Informe seu nome completo.').max(100, 'Nome muito longo.').optional(),
+    cpfCnpj: z
+      .string('CPF inválido.')
+      .transform((s) => s.replace(/\D/g, ''))
+      .refine(isValidCpfCnpj, 'Confira o CPF: os números não batem.')
+      .optional(),
+  }),
   range: z.object({ start: isoDate.optional(), end: isoDate.optional() }),
 };
 
