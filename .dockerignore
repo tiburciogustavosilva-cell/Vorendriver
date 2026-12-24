@@ -1,0 +1,9 @@
+# Só server/ e web/ entram na imagem. O .env nunca entra.
+*
+!server
+!web
+**/node_modules
+**/dist
+**/.env*
+**/._*
+**/.DS_Store

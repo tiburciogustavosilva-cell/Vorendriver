@@ -54,7 +54,10 @@ Navegador ──► web/ (React + Vite, porta 5173)
 
 | Pasta / arquivo | Para que serve |
 |---|---|
-| `docker-compose.yml` | Sobe o Postgres no Docker |
+| `docker-compose.yml` | Sobe o Postgres local no Docker |
+| `docker-stack.yml` | Produção: Swarm + Traefik |
+| `Dockerfile` | Imagem única: API + front-end compilado |
+| `.github/workflows/docker-build.yml` | Compila a imagem e publica no Docker Hub |
 | `server/` | API: login (JWT em cookie httpOnly), CRUD dos lançamentos e registro do dia na Uber |
 | `server/db/schema.sql` | Tabelas do banco |
 | `server/scripts/import-supabase.js` | Importa os dados antigos do Supabase |
@@ -90,6 +93,27 @@ npm run dev
 Abra http://localhost:5173. Na primeira vez, clique em **Criar conta**.
 
 As tabelas são criadas automaticamente na primeira vez que o banco sobe. Para aplicar o `schema.sql` de novo num banco que já existe, rode `npm run db:migrate` (pode rodar quantas vezes quiser).
+
+## Produção (Docker Swarm + Traefik)
+
+Cada push na `main` compila e publica `octavio888/vd:latest` no Docker Hub (precisa do secret `DOCKERHUB_TOKEN` no repositório do GitHub). É uma imagem só: a API serve também o front-end, no mesmo domínio.
+
+1. Crie um banco vazio no Postgres do servidor: `create database vorendriver;`. As tabelas são criadas sozinhas toda vez que o app sobe.
+2. Aponte o domínio para o servidor.
+3. Suba o `docker-stack.yml` com estas variáveis:
+
+| Variável | |
+|---|---|
+| `APP_HOST` | Domínio do app, sem `https://` |
+| `DATABASE_URL` | `postgres://usuario:senha@host:5432/vorendriver` |
+| `JWT_SECRET` | Texto longo e aleatório |
+| `VAPID_*`, `ASAAS_*`, `BILLING_*` | Opcionais, iguais às do `server/.env.example` |
+
+```bash
+docker stack deploy --with-registry-auth -c docker-stack.yml vorendriver
+```
+
+O webhook do Asaas fica em `https://APP_HOST/api/billing/webhook`.
 
 ## Notificações
 

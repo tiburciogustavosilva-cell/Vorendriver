@@ -1,0 +1,37 @@
+# Produção (Swarm + Traefik). Uma imagem só: o front e a API (/api) ficam no mesmo domínio.
+services:
+
+  app:
+    image: octavio888/vd:latest
+    environment:
+      PORT: 3001
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+      # Notificações (opcional)
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Cobrança (opcional; sem a chave, o app fica grátis).
+      # Se usar um arquivo .env, deixe a chave entre aspas simples: ASAAS_API_KEY='$aact_...'
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_ENV: ${ASAAS_ENV:-sandbox}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      BILLING_PRICE: ${BILLING_PRICE:-9.90}
+      BILLING_TRIAL_DAYS: ${BILLING_TRIAL_DAYS:-7}
+
+    networks:
+      - aquilaNet
+
+    deploy:
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.vorendriver.rule=Host(`${APP_HOST:?defina APP_HOST}`)
+        - traefik.http.routers.vorendriver.entrypoints=websecure
+        - traefik.http.routers.vorendriver.tls=true
+        - traefik.http.routers.vorendriver.tls.certresolver=letsencryptresolver
+        - traefik.http.services.vorendriver.loadbalancer.server.port=3001
+
+
+networks:
+  aquilaNet:
+    external: true

@@ -1,6 +1,7 @@
 // Datas do cálculo da meta usam o fuso do servidor: padrão America/Sao_Paulo
 process.env.TZ ||= 'America/Sao_Paulo';
 
+import { join } from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { pool } from './db.js';
@@ -48,6 +49,9 @@ app.use('/api/push', pushRoutes);
 registerEntryRoutes(app, '/api');
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
+
+// No Docker, o front-end compilado fica em server/public. Com npm run dev a pasta não existe e quem serve é o Vite
+app.use(express.static(join(import.meta.dirname, '../public')));
 
 // Tratamento de erros: sempre responde { error: mensagem }
 // eslint-disable-next-line no-unused-vars
