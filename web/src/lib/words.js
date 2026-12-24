@@ -55,8 +55,8 @@ const WORDS = {
 };
 
 // fuel é também o nome da categoria do gasto
-const COMBUSTION = { electric: false, fuel: 'Combustível', theFuel: 'o combustível', energy: 'Gasolina', maintExpense: 'troca de óleo' };
-const ELECTRIC = { electric: true, fuel: 'Recarga', theFuel: 'a recarga', energy: 'Recarga', maintExpense: 'troca de pneu' };
+const COMBUSTION = { electric: false, fuel: 'Combustível', theFuel: 'o combustível', maintExpense: 'troca de óleo' };
+const ELECTRIC = { electric: true, fuel: 'Recarga', theFuel: 'a recarga', maintExpense: 'troca de pneu' };
 
 const withEnergy = (base) => ({
   combustion: { ...base, ...COMBUSTION },

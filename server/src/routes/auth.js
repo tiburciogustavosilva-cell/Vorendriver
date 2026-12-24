@@ -63,11 +63,17 @@ router.put(
   '/profession',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const { profession, electric } = parse(schemas.profession, req.body);
+    const { profession, electric, fuel_type } = parse(schemas.profession, req.body);
     const { rows } = await query(
-      `update users set profession = $2, electric = coalesce($3::boolean, electric) where id = $1
-       returning id, email, profession, electric, tutorial_seen`,
-      [req.userId, profession, electric ?? null]
+      `with u as (
+         update users set profession = $2, electric = coalesce($3::boolean, electric) where id = $1
+         returning id, email, profession, electric, tutorial_seen
+       ), s as (
+         insert into driver_settings (user_id, fuel_type) select id, $4::text from u where $4::text is not null
+         on conflict (user_id) do update set fuel_type = excluded.fuel_type, updated_at = now()
+       )
+       select * from u`,
+      [req.userId, profession, electric ?? null, fuel_type ?? null]
     );
     if (!rows.length) throw new HttpError(401, 'Sessão expirada. Entre novamente.');
     res.json({ user: rows[0] });

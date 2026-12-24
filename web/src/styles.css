@@ -631,7 +631,6 @@ details[open] > summary .icon { transform: rotate(180deg); }
 .password .icon-btn { position: absolute; right: 1px; top: 1px; }
 .auth-switch { margin-top: 12px; text-align: center; color: var(--ink-2); }
 .profession-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.auth-lead ~ .profession-picks { margin-top: 14px; }
 .profession-pick { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; border: 0; border-radius: var(--r-card); background: var(--sunken); text-align: center; transition: background .15s; }
 .profession-pick:hover { background: var(--blue-soft); }
 .profession-pick.on { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }

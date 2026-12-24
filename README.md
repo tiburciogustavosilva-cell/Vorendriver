@@ -35,8 +35,8 @@ Sistema simples para controlar seus gastos:
 - **Período dos resultados**: este mês, 3 meses, ano ou datas personalizadas, no resumo, nos lançamentos e nos gráficos.
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
-- **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
-- **Carro ou moto elétrica**: “Meu veículo é elétrico”, no primeiro acesso ou em Mais > Conta. O app fala de recarga no lugar de combustível, e o simulador compara carregar em casa ou no eletroposto. A recarga tem categoria e referência por dia próprias: depois da troca, a meta ignora o que foi gasto com a outra energia.
+- **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. No mesmo passo a pessoa escolhe o combustível (gasolina, etanol ou elétrico), que muda em Mais > Meu carro e manutenção. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
+- **Carro ou moto elétrica**: com o combustível “Elétrico”, o app fala de recarga no lugar de combustível, e o simulador compara carregar em casa ou no eletroposto. A recarga tem categoria e referência por dia próprias: depois da troca, a meta ignora o que foi gasto com a outra energia.
 - **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 - **Assinatura** (veja [Pagamentos](#pagamentos-asaas)): 7 dias grátis e depois R$ 9,90 por mês no Pix ou no cartão, pelo Asaas.
@@ -202,7 +202,7 @@ Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
 |---|---|---|
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Cadastro, login e saída |
 | GET | `/auth/me` | Usuário logado (ou `null`) |
-| PUT | `/auth/profession` | `{ profession, electric? }`: profissão (`motorista` ou `motoboy`) e se o veículo é elétrico. Sem `electric`, mantém o que está salvo |
+| PUT | `/auth/profession` | `{ profession, electric?, fuel_type? }`: profissão (`motorista` ou `motoboy`), se o veículo é elétrico e o combustível (`gasolina` ou `etanol`). O que não vier continua como está |
 | GET | `/daily-expenses?start=&end=`, `/incomes?start=&end=` | Lançamentos com data no período (`start` ≤ data < `end`) |
 | GET | `/fixed-expenses`, `/fixed-incomes` | Lançamentos mensais |
 | POST / PATCH / DELETE | `/<recurso>` e `/<recurso>/:id` | Criar, alterar (inclui `{ "active": false }`) e excluir |

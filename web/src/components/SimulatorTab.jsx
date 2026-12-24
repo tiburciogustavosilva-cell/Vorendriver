@@ -50,10 +50,10 @@ function WhatIf({ inputs, goal }) {
       <h2 className="tile-title">E se...?</h2>
       <div className="sim-presets">
         <button type="button" className="btn soft" onClick={() => setFuelPct('10')}>
-          {w.energy} +10%
+          {w.fuel} +10%
         </button>
         <button type="button" className="btn soft" onClick={() => setFuelPct('20')}>
-          {w.energy} +20%
+          {w.fuel} +20%
         </button>
         <button type="button" className="btn soft" onClick={() => setDaysOff((x) => (x.includes(0) ? x : [...x, 0]))}>
           Folgar domingo

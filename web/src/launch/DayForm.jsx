@@ -415,7 +415,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
 
       {voiceNote === 'aviso' ? (
         <div className="form-banner info voice" ref={reveal}>
-          <span>Fale assim: “fiz 280, 60 de {w.energy.toLowerCase()}, 150 km”. Para entender, o navegador pode enviar o áudio ao Google ou à Apple.</span>
+          <span>Fale assim: “fiz 280, 60 de {w.fuel.toLowerCase()}, 150 km”. Para entender, o navegador pode enviar o áudio ao Google ou à Apple.</span>
           <button
             type="button"
             className="btn primary sm"
@@ -429,7 +429,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
         </div>
       ) : speech.listening ? (
         <p className="quick-voice" aria-live="polite">
-          <strong>Ouvindo…</strong> {speech.heard || `Ex.: fiz 280, 60 de ${w.energy.toLowerCase()}, 150 km`}
+          <strong>Ouvindo…</strong> {speech.heard || `Ex.: fiz 280, 60 de ${w.fuel.toLowerCase()}, 150 km`}
         </p>
       ) : speech.error ? (
         <p className="quick-voice" role="status">
@@ -439,7 +439,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
         <p className={`quick-voice ${voiceNote.ok ? 'ok' : ''}`} role="status">
           {voiceNote.ok
             ? `Entendi “${voiceNote.text}”. Confira e salve.`
-            : `Ouvi “${voiceNote.text}”, mas sem nenhum valor. Tente: “fiz 280, 60 de ${w.energy.toLowerCase()}”.`}
+            : `Ouvi “${voiceNote.text}”, mas sem nenhum valor. Tente: “fiz 280, 60 de ${w.fuel.toLowerCase()}”.`}
         </p>
       ) : null}
       {date === todayIso && goal && voiceNote !== 'aviso' && !speech.listening && (

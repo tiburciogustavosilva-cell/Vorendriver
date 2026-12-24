@@ -25,7 +25,8 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => setUser(await auth.login(email, password)), []);
   const register = useCallback(async (email, password) => setUser(await auth.register(email, password)), []);
-  const setProfession = useCallback(async (profession, electric) => setUser(await auth.setProfession(profession, electric)), []);
+  /** { profession, electric?, fuel_type? }: o que não vier continua como está. */
+  const setProfession = useCallback(async (changes) => setUser(await auth.setProfession(changes)), []);
   const finishTutorial = useCallback(async () => {
     await auth.finishTutorial();
     setUser((u) => u && { ...u, tutorial_seen: true });

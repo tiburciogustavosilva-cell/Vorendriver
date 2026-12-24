@@ -117,6 +117,7 @@ export const schemas = {
   profession: z.object({
     profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.'),
     electric: z.boolean('Informe se o veículo é elétrico.').optional(),
+    fuel_type: z.enum(['gasolina', 'etanol'], 'Combustível inválido.').optional(),
   }),
   day: z.object({ date: isoDate }),
   billingCheckout: z.object({

@@ -66,6 +66,12 @@ const stepsFor = (w) => {
       text: `Em Mais ficam suas folgas, os dados ${w.ofVehicle}, o preço das ${w.trips} por fora e as notificações. Dia de folga não tem meta.`,
     },
     {
+      at: { tela: 'mais', item: 'carro' },
+      target: '[data-tour="combustivel"]',
+      title: 'Mudou de combustível?',
+      text: `Troque aqui entre gasolina, etanol e elétrico. Fica em Mais, ${w.myVehicle} e manutenção.`,
+    },
+    {
       at: { tela: 'inicio' },
       title: 'Por onde começar',
       text: 'Com as contas e as folgas no lugar, a meta já fica certa. Para rever o tutorial, abra Mais.',
@@ -165,7 +171,7 @@ export default function Tutorial() {
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [index, step, nav.tela, nav.parte]);
+  }, [index, step, nav.tela, nav.parte, nav.item]);
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowRight') show(index + 1);

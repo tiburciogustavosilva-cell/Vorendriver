@@ -3,13 +3,14 @@ import { api } from '../api/client.js';
 import { fmt } from '../lib/format.js';
 import { parseNumberBR, toInputBR } from '../lib/money.js';
 import { itemRatePerKm, maintenanceRatePerKm } from '../lib/driver.js';
-import { useWords } from '../hooks/useAuth.jsx';
+import { useAuth, useWords } from '../hooks/useAuth.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import Icon, { IconTile } from '../nav/Icon.jsx';
 import { useNav } from '../nav/router.jsx';
 import DayPicks from '../ui/DayPicks.jsx';
-import { Field, MoneyInput, NumberInput } from '../ui/Field.jsx';
+import { Field, MoneyInput, NumberInput, Segmented } from '../ui/Field.jsx';
 import { useConfirm } from '../ui/useConfirm.jsx';
+import { FUEL_HINT, fuelFields, FUELS } from './ProfessionScreen.jsx';
 
 const perKm = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}/km`;
 
@@ -112,16 +113,47 @@ function MaintenanceItems({ items, onChanged }) {
   );
 }
 
-/** Carro ou moto: valor, depreciação, referência e itens de manutenção. */
+/** Gasolina, etanol ou elétrico: um toque já salva. */
+function VehicleFuel({ settings, onSaved }) {
+  const w = useWords();
+  const toast = useToast();
+  const { user, setProfession } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const fuel = user.electric ? 'eletrico' : settings.fuel_type;
+  const choose = async (id) => {
+    if (busy || id === fuel) return;
+    setBusy(true);
+    try {
+      const { electric, fuel_type = settings.fuel_type } = fuelFields(id);
+      await setProfession({ profession: user.profession, electric, fuel_type });
+      onSaved({ ...settings, fuel_type });
+      toast('Combustível salvo!', 'ok');
+    } catch (err) {
+      toast('Erro ao salvar: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="tile stack" data-tour="combustivel">
+      <h2 className="tile-title">Combustível {w.ofVehicle}</h2>
+      <Segmented label={`Combustível ${w.ofVehicle}`} value={fuel} onChange={choose} options={FUELS} />
+      <p className="muted small">{FUEL_HINT} No elétrico, o app fala de recarga.</p>
+    </section>
+  );
+}
+
+/** Carro ou moto: combustível, valor, depreciação, referência e itens de manutenção. */
 export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged }) {
   const w = useWords();
   const toast = useToast();
   const refFuel = w.electric ? 'ref_charge' : 'ref_fuel';
-  const toForm = (s) => Object.fromEntries(['car_value', 'depreciation_pct', 'km_per_day', 'ref_revenue', refFuel].map((k) => [k, toInputBR(s[k] ?? '')]));
+  const toForm = (s) => Object.fromEntries(['car_value', 'depreciation_pct', 'km_per_day', 'ref_revenue', 'ref_fuel', 'ref_charge'].map((k) => [k, toInputBR(s[k] ?? '')]));
   const [form, setForm] = useState(() => toForm(settings));
   const [save, busy] = useSaveSettings(settings, onSaved);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setForm(toForm(settings)), [settings]);
+  // Só recarrega se estes campos mudaram: trocar o combustível não apaga o que está sendo digitado
+  const saved = JSON.stringify(toForm(settings));
+  useEffect(() => setForm(JSON.parse(saved)), [saved]);
   const set = (f) => (v) => setForm((x) => ({ ...x, [f]: v }));
   const value = (f) => parseNumberBR(form[f]) || 0;
 
@@ -138,6 +170,7 @@ export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged 
 
   return (
     <>
+      <VehicleFuel settings={settings} onSaved={onSaved} />
       <form className="tile stack" onSubmit={submit}>
         <h2 className="tile-title">{w.myVehicle}</h2>
         <div className="field-row">
@@ -155,7 +188,7 @@ export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged 
         </p>
         <div className="field-row three">
           {input(MoneyInput, 'ref_revenue', 'Faturamento')}
-          {input(MoneyInput, refFuel, w.energy)}
+          {input(MoneyInput, refFuel, w.fuel)}
           {input(NumberInput, 'km_per_day', 'Km', { suffix: 'km' })}
         </div>
         <button type="submit" className="btn primary block" disabled={busy}>
