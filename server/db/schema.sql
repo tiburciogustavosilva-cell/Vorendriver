@@ -13,6 +13,8 @@ create table if not exists users (
 );
 -- Profissão: nula até a pessoa escolher (o app pede antes de abrir)
 alter table users add column if not exists profession text check (profession in ('motorista', 'motoboy'));
+-- Carro ou moto elétrica: muda os textos (combustível vira recarga). O gasto continua na categoria 'Combustível'
+alter table users add column if not exists electric boolean not null default false;
 -- Tutorial: abre sozinho no primeiro acesso. A coluna nasce "true" para as contas que já existiam
 -- não receberem o tutorial, e o padrão passa a "false" para as contas novas.
 alter table users add column if not exists tutorial_seen boolean not null default true;

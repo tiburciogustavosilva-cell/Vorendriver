@@ -7,7 +7,7 @@ const num = (v, digits = 0) => Number(v).toLocaleString('pt-BR', { maximumFracti
 /** Do faturamento ao lucro real: cada custo tira um pedaço da barra de cima. */
 function ProfitFlow({ s, w, maintRate, prop }) {
   const costs = [
-    { label: 'Combustível', value: s.fuel },
+    { label: w.fuel, value: s.fuel },
     { label: 'Reserva de manutenção', value: s.maintenanceReserve, hint: `${num(s.km)} km a R$ ${num(maintRate, 3)}/km` },
     { label: `Depreciação ${w.ofVehicle}`, value: s.depreciation, hint: prop },
     { label: 'Parcela, aluguel e seguro', value: s.vehicle, hint: s.vehicleFixed ? prop : 'categoria Veículo' },

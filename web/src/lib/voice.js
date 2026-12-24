@@ -70,7 +70,7 @@ function clean(text) {
     .replace(/(\d+) horas? e (\d{1,2}) min\w*/g, (_, h, m) => `${String(Math.round((Number(h) + m / 60) * 100) / 100).replace('.', ',')} horas`);
 }
 
-const FUEL = '(?:gasolina|combustivel|etanol|alcool|gnv|diesel|gas\\b|posto|tanque)';
+const FUEL = '(?:gasolina|combustivel|etanol|alcool|gnv|diesel|gas\\b|posto|tanque|recarga|energia|eletroposto|carregador)';
 const AFTER = {
   km: /^ ?(?:km|kms|quilometros?|kilometros?)\b/,
   empty: /^ ?(?:km|kms|quilometros?|kilometros?)?,? (?:rodad\w+ )?(?:vazi\w+|sem (?:passageiro|pedido|corrida))/,
@@ -79,7 +79,7 @@ const AFTER = {
   app: /^ ?(?:reais )?(?:na|no|da|do|pela|pelo) (?:uber|app|indrive|ifood|lalamove|rappi|loggi)\b/,
 };
 const BEFORE = {
-  fuel: new RegExp(`(?:${FUEL}|abasteci|abastecimento)[^\\d]*$`),
+  fuel: new RegExp(`(?:${FUEL}|abasteci|abastecimento|carreguei)[^\\d]*$`),
   km: /(?:rodei|andei|km)(?: uns| so)? ?$/,
   hours: /trabalhei(?: umas| so)? ?$/,
   amount: /(?:fiz|faturei|ganhei|tirei|deu|faturamento|total)(?: de| uns| hoje| ontem| so| total)* ?$/,

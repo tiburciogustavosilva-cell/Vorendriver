@@ -4,11 +4,11 @@ import { addDays, isDayOff, isUber } from './driver.js';
 
 const PENDING_WINDOW = 7; // até quantos dias para trás o app oferece colocar em dia
 
-/** Valores de costume de um campo do dia (km, combustível), arredondados de 10 em 10. No máximo 2, do menor para o maior. */
-export function usualValues(logs, field) {
+/** Valores de costume de um campo do dia (km, combustível), arredondados de step em step. No máximo 2, do menor para o maior. */
+export function usualValues(logs, field, step = 10) {
   const count = new Map();
   for (const log of logs) {
-    const value = Math.round(Number(log[field]) / 10) * 10;
+    const value = Math.round(Number(log[field]) / step) * step;
     if (value > 0) count.set(value, (count.get(value) || 0) + 1);
   }
   return [...count]

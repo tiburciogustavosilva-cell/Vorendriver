@@ -29,8 +29,8 @@ function GoalExplain({ g, settings }) {
           ? `o que falta até ${g.binding.date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, dividido por ${g.binding.workDays} dias de trabalho`
           : 'o seu saldo já paga as contas dos próximos 30 dias',
     },
-    { label: 'Combustível', value: fmt(g.pace.fuelPerDay), hint: 'média por dia rodado' },
-    { label: `Manutenção ${w.ofVehicle}`, value: fmt(g.pace.maintPerDay), hint: 'pneus, óleo e freios, pelo km' },
+    { label: w.fuel, value: fmt(g.pace.fuelPerDay), hint: 'média por dia rodado' },
+    { label: `Manutenção ${w.ofVehicle}`, value: fmt(g.pace.maintPerDay), hint: `${w.maintItems.toLowerCase()}, pelo km` },
     { label: 'Reservas', value: fmt(g.personal.ideal), hint: 'emergência, IPVA, férias…' },
   ];
   return (
@@ -276,7 +276,7 @@ export default function Home() {
             Lucro real do mês
           </h2>
           <strong className={`big ${month$.profit < 0 ? 'negative' : ''}`}>{fmt(month$.profit)}</strong>
-          <p className="muted small">O que sobrou do faturamento depois de combustível, manutenção e custos {w.ofVehicle}.</p>
+          <p className="muted small">O que sobrou do faturamento depois de {w.fuel.toLowerCase()}, manutenção e custos {w.ofVehicle}.</p>
           <button type="button" className="btn soft" onClick={() => go({ tela: 'resultados', parte: 'resumo' })}>
             Ver detalhes
           </button>

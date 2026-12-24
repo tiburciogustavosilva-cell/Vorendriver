@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => setUser(await auth.login(email, password)), []);
   const register = useCallback(async (email, password) => setUser(await auth.register(email, password)), []);
-  const setProfession = useCallback(async (profession) => setUser(await auth.setProfession(profession)), []);
+  const setProfession = useCallback(async (profession, electric) => setUser(await auth.setProfession(profession, electric)), []);
   const finishTutorial = useCallback(async () => {
     await auth.finishTutorial();
     setUser((u) => u && { ...u, tutorial_seen: true });
@@ -42,5 +42,8 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
-/** Textos conforme a profissão (carro/moto, Uber/entregas...). */
-export const useWords = () => wordsFor(useAuth().user?.profession);
+/** Textos conforme a profissão (carro/moto, Uber/entregas...) e o tipo de veículo (combustível/recarga). */
+export const useWords = () => {
+  const { user } = useAuth();
+  return wordsFor(user?.profession, user?.electric);
+};

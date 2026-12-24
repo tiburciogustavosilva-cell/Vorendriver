@@ -251,7 +251,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
   const remove = async () => {
     const ok = await confirm({
       title: `Excluir o dia ${dm(editing.date)}?`,
-      text: `O ganho de ${fmt(editing.revenue)}, o combustível, os km e as horas desse dia saem juntos.`,
+      text: `O ganho de ${fmt(editing.revenue)}, ${w.theFuel}, os km e as horas desse dia saem juntos.`,
     });
     if (!ok) return;
     setBusy(true);
@@ -329,8 +329,8 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
   const amount = parseNumberBR(form.amount) || 0;
   const empty = VALUES.every((f) => !form[f]);
   const usual = useMemo(
-    () => ({ fuel: usualValues(driver.recent.logs, 'fuel'), km_total: usualValues(driver.recent.logs, 'km_total') }),
-    [driver.recent.logs]
+    () => ({ fuel: usualValues(driver.recent.logs, 'fuel', w.electric ? 1 : 10), km_total: usualValues(driver.recent.logs, 'km_total') }),
+    [driver.recent.logs, w.electric]
   );
   const input = (name) => ({
     id: `${uid}-${name}`,
@@ -414,7 +414,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
 
       {voiceNote === 'aviso' ? (
         <div className="form-banner info voice" ref={reveal}>
-          <span>Fale assim: “fiz 280, 60 de gasolina, 150 km”. Para entender, o navegador pode enviar o áudio ao Google ou à Apple.</span>
+          <span>Fale assim: “fiz 280, 60 de {w.energy.toLowerCase()}, 150 km”. Para entender, o navegador pode enviar o áudio ao Google ou à Apple.</span>
           <button
             type="button"
             className="btn primary sm"
@@ -428,7 +428,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
         </div>
       ) : speech.listening ? (
         <p className="quick-voice" aria-live="polite">
-          <strong>Ouvindo…</strong> {speech.heard || 'Ex.: fiz 280, 60 de gasolina, 150 km'}
+          <strong>Ouvindo…</strong> {speech.heard || `Ex.: fiz 280, 60 de ${w.energy.toLowerCase()}, 150 km`}
         </p>
       ) : speech.error ? (
         <p className="quick-voice" role="status">
@@ -438,7 +438,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
         <p className={`quick-voice ${voiceNote.ok ? 'ok' : ''}`} role="status">
           {voiceNote.ok
             ? `Entendi “${voiceNote.text}”. Confira e salve.`
-            : `Ouvi “${voiceNote.text}”, mas sem nenhum valor. Tente: “fiz 280, 60 de gasolina”.`}
+            : `Ouvi “${voiceNote.text}”, mas sem nenhum valor. Tente: “fiz 280, 60 de ${w.energy.toLowerCase()}”.`}
         </p>
       ) : null}
       {date === todayIso && goal && voiceNote !== 'aviso' && !speech.listening && (
@@ -446,7 +446,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
       )}
 
       <div className="quick-rows">
-        <QuickRow {...row('fuel')} label="Combustível" icon="fuel" usual={usual.fuel} format={fmt}>
+        <QuickRow {...row('fuel')} label={w.fuel} icon={w.fuelIcon} usual={usual.fuel} format={fmt}>
           <MoneyInput {...input('fuel')} placeholder="0" />
         </QuickRow>
         <QuickRow {...row('km_total')} label="Km rodado" icon="path" usual={usual.km_total} format={(v) => `${v} km`}>

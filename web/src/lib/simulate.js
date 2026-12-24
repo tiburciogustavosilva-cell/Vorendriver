@@ -1,4 +1,4 @@
-// Cálculos do simulador: etanol x gasolina e alugar x financiar
+// Cálculos do simulador: etanol x gasolina, casa x eletroposto e alugar x financiar
 
 /**
  * Etanol ou gasolina pelo consumo real: custo por km = preço do litro ÷ km por litro.
@@ -29,6 +29,19 @@ export function realConsumption(logs, pricePerLiter) {
   const km = withBoth.reduce((a, l) => a + Number(l.km_total), 0);
   const liters = withBoth.reduce((a, l) => a + Number(l.fuel), 0) / pricePerLiter;
   return { kml: km / liters, km, liters, days: withBoth.length };
+}
+
+/** Recarga em casa ou no eletroposto: custo por km = preço do kWh ÷ km por kWh. */
+export function compareCharging({ home, station, kmPerKwh, kmPerDay, days }) {
+  if (!(home > 0 && station > 0 && kmPerKwh > 0)) return null;
+  const perKmHome = home / kmPerKwh;
+  const perKmStation = station / kmPerKwh;
+  return {
+    perKmHome,
+    perKmStation,
+    best: home <= station ? 'casa' : 'eletroposto',
+    savingPerMonth: Math.abs(perKmHome - perKmStation) * kmPerDay * days,
+  };
 }
 
 // Parcela fixa (tabela Price)

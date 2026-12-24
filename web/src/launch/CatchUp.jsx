@@ -106,7 +106,7 @@ function CatchUpForm({ days: pending, onDone, setFooter }) {
 
   return (
     <form className="launch-form quick" onSubmit={submit} noValidate ref={formRef}>
-      <p className="muted small">Só o faturamento já basta. Combustível e km dá para completar depois, em Resultados.</p>
+      <p className="muted small">Só o faturamento já basta. O resto (km, custos) dá para completar depois, em Resultados.</p>
       <ul className="quick-rows">
         {days.map((iso, i) => {
           const [name, date] = dayLabel(iso);

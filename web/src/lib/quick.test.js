@@ -9,6 +9,8 @@ test('valores de costume: os 2 mais comuns, em ordem', () => {
   const logs = [152, 148, 181, 179, 90, null].map((km_total) => ({ km_total }));
   assert.deepEqual(usualValues(logs, 'km_total'), [150, 180]);
   assert.deepEqual(usualValues([], 'fuel'), []);
+  // recarga de moto custa poucos reais: de 10 em 10 ela sumiria
+  assert.deepEqual(usualValues([{ fuel: 4.2 }, { fuel: 3.9 }], 'fuel', 1), [4]);
 });
 
 test('gastos repetidos: conta cada gasto uma vez e ignora os antigos e o combustível do dia', () => {

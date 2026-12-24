@@ -46,7 +46,7 @@ export default function WeeklySummary({ weeks }) {
           <dd>{fmt(current.profit)}</dd>
         </div>
       </dl>
-      <p className="muted small">Aqui o lucro é o faturamento {w.inApp} menos combustível e reserva de manutenção, sem as contas fixas.</p>
+      <p className="muted small">Aqui o lucro é o faturamento {w.inApp} menos {w.fuel.toLowerCase()} e reserva de manutenção, sem as contas fixas.</p>
     </div>
   );
 }

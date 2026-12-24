@@ -3,7 +3,7 @@ import { api } from '../api/client.js';
 import { fmt } from '../lib/format.js';
 import { maintenanceRatePerKm } from '../lib/driver.js';
 import { HORIZON_DAYS, computeDynamicGoal } from '../lib/uberGoal.js';
-import { compareFuels, realConsumption, rentVsFinance } from '../lib/simulate.js';
+import { compareCharging, compareFuels, realConsumption, rentVsFinance } from '../lib/simulate.js';
 import { useWords } from '../hooks/useAuth.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import DayPicks from '../ui/DayPicks.jsx';
@@ -15,9 +15,10 @@ const signed = (v) => (Math.abs(v) < 0.005 ? 'igual' : `${v > 0 ? '+' : '−'} $
 const toNum = (v) => Number(String(v).replace(',', '.')) || 0;
 
 // ---------------------------------------------------------------
-//  E se...? (gasolina e folgas)
+//  E se...? (gasolina ou recarga e folgas)
 // ---------------------------------------------------------------
 function WhatIf({ inputs, goal }) {
+  const w = useWords();
   const current = inputs.settings.days_off || [];
   const [fuelPct, setFuelPct] = useState('10');
   const [daysOff, setDaysOff] = useState(current);
@@ -38,7 +39,7 @@ function WhatIf({ inputs, goal }) {
     ['Meta mínima', goal.levels.min, sim.levels.min, true],
     ['Meta ideal', goal.levels.ideal, sim.levels.ideal, true],
     ['Meta dos sonhos', goal.levels.dream, sim.levels.dream, true],
-    ['Combustível por dia rodado', goal.pace.fuelPerDay, sim.pace.fuelPerDay, true],
+    [`${w.fuel} por dia rodado`, goal.pace.fuelPerDay, sim.pace.fuelPerDay, true],
     [`Dias de trabalho em ${HORIZON_DAYS} dias`, goal.workDaysHorizon, sim.workDaysHorizon, false, true],
     [`Líquido em ${HORIZON_DAYS} dias no ritmo atual`, goal.projectedNet30, sim.projectedNet30, false],
     ['Falta prevista nas contas', shortfall(goal), shortfall(sim), true],
@@ -49,10 +50,10 @@ function WhatIf({ inputs, goal }) {
       <h2 className="tile-title">E se...?</h2>
       <div className="sim-presets">
         <button type="button" className="btn soft" onClick={() => setFuelPct('10')}>
-          Gasolina +10%
+          {w.energy} +10%
         </button>
         <button type="button" className="btn soft" onClick={() => setFuelPct('20')}>
-          Gasolina +20%
+          {w.energy} +20%
         </button>
         <button type="button" className="btn soft" onClick={() => setDaysOff((x) => (x.includes(0) ? x : [...x, 0]))}>
           Folgar domingo
@@ -70,7 +71,7 @@ function WhatIf({ inputs, goal }) {
       </div>
       <div className="row">
         <label>
-          Combustível sobe (%)
+          {w.fuel} sobe (%)
           <input type="number" step="1" inputMode="decimal" value={fuelPct} onChange={(e) => setFuelPct(e.target.value)} />
         </label>
       </div>
@@ -103,7 +104,7 @@ function WhatIf({ inputs, goal }) {
         </dl>
       )}
       <p className="muted small">
-        A simulação usa os mesmos dados da meta (contas, saldo, ritmo dos últimos 30 dias) e muda só o combustível e as folgas. Nada é
+        A simulação usa os mesmos dados da meta (contas, saldo, ritmo dos últimos 30 dias) e muda só {w.theFuel} e as folgas. Nada é
         salvo.
       </p>
     </section>
@@ -234,6 +235,64 @@ function FuelChoice({ settings, onSaved, recentLogs, kmPerDay, workDays30 }) {
           Salvar preços e consumo
         </button>
       </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------
+//  Carregar em casa ou no eletroposto (carro ou moto elétrica)
+// ---------------------------------------------------------------
+const CHARGE_KEY = 'simulador-recarga';
+function loadCharge() {
+  const defaults = { home: '', station: '', kmPerKwh: '' };
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(CHARGE_KEY) || '{}') };
+  } catch {
+    return defaults;
+  }
+}
+
+// ponytail: guardado só neste aparelho, como em "Alugar ou financiar"; vira coluna em driver_settings se a meta precisar disso
+function ChargeChoice({ kmPerDay, workDays30 }) {
+  const w = useWords();
+  const [f, setF] = useState(loadCharge);
+  useEffect(() => localStorage.setItem(CHARGE_KEY, JSON.stringify(f)), [f]);
+  const field = (k, label, step) => (
+    <label>
+      {label}
+      <input type="number" step={step} min="0" inputMode="decimal" value={f[k]} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))} />
+    </label>
+  );
+  const cmp = compareCharging({ home: toNum(f.home), station: toNum(f.station), kmPerKwh: toNum(f.kmPerKwh), kmPerDay, days: workDays30 });
+
+  return (
+    <section className="tile sim">
+      <h2 className="tile-title">Casa ou eletroposto?</h2>
+      <p className="muted small">
+        Custo por km = preço do kWh ÷ km por kWh. O preço de casa é o valor da conta de luz dividido pelos kWh dela. O consumo{' '}
+        <strong>{w.ofVehicle}</strong> aparece no painel ou no manual.
+      </p>
+      <div className="row">
+        {field('home', 'Em casa (R$/kWh)', '0.01')}
+        {field('station', 'Eletroposto (R$/kWh)', '0.01')}
+        {field('kmPerKwh', 'Consumo (km/kWh)', '0.1')}
+      </div>
+      {cmp ? (
+        <div className="note">
+          <strong>{cmp.best === 'casa' ? 'Carregar em casa' : 'O eletroposto'} sai mais barato</strong>: {perKm(cmp.perKmHome)} em casa x{' '}
+          {perKm(cmp.perKmStation)} no eletroposto. Diferença de <strong>{fmt(cmp.savingPerMonth)}/mês</strong> ({num(kmPerDay * workDays30, 0)}{' '}
+          km por mês).
+          <br />
+          Num dia de {num(kmPerDay, 0)} km, a recarga custa cerca de {fmt(cmp.perKmHome * kmPerDay)} em casa ou{' '}
+          {fmt(cmp.perKmStation * kmPerDay)} no eletroposto.
+        </div>
+      ) : (
+        <p className="muted small">Preencha os dois preços e o consumo para comparar.</p>
+      )}
+      <p className="muted small">
+        É uma estimativa: parte da energia se perde na recarga. Se a conta de luz já está em Contas, não lance também a recarga de casa, para
+        não contar duas vezes.
+      </p>
     </section>
   );
 }
@@ -385,21 +444,23 @@ function RentOrFinance({ settings, maintenancePerMonth, workDays30 }) {
   );
 }
 
-const TOOLS = [
+const toolsFor = (w) => [
   { value: 'ese', label: 'E se...?' },
-  { value: 'combustivel', label: 'Combustível' },
+  { value: 'combustivel', label: w.fuel },
   { value: 'veiculo', label: 'Alugar ou financiar' },
 ];
 
 export default function SimulatorTab({ inputs, goal, driver }) {
+  const w = useWords();
   const [tool, setTool] = useState('ese');
   const maintRate = maintenanceRatePerKm(driver.maintItems);
   const maintenancePerMonth = maintRate * goal.pace.kmPerDay * goal.workDaysHorizon;
   return (
     <>
-      <Segmented label="Simulação" value={tool} onChange={setTool} options={TOOLS} />
+      <Segmented label="Simulação" value={tool} onChange={setTool} options={toolsFor(w)} />
       {tool === 'ese' && <WhatIf inputs={inputs} goal={goal} />}
-      {tool === 'combustivel' && (
+      {tool === 'combustivel' && w.electric && <ChargeChoice kmPerDay={goal.pace.kmPerDay} workDays30={goal.workDaysHorizon} />}
+      {tool === 'combustivel' && !w.electric && (
         <FuelChoice
           settings={driver.settings}
           onSaved={driver.setSettings}

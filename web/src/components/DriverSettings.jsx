@@ -148,10 +148,13 @@ export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged 
           em Contas, Fixos, na categoria Veículo: eles entram no lucro real.
         </p>
         <h3 className="field-label">Sua média por dia</h3>
-        <p className="muted small">Usada só enquanto você ainda não tem dias lançados.</p>
+        <p className="muted small">
+          Usada só enquanto você ainda não tem dias lançados.
+          {w.electric && ' Carrega em casa e já cadastrou a conta de luz? Deixe a recarga em 0, para não contar duas vezes.'}
+        </p>
         <div className="field-row three">
           {input(MoneyInput, 'ref_revenue', 'Faturamento')}
-          {input(MoneyInput, 'ref_fuel', 'Gasolina')}
+          {input(MoneyInput, 'ref_fuel', w.energy)}
           {input(NumberInput, 'km_per_day', 'Km', { suffix: 'km' })}
         </div>
         <button type="submit" className="btn primary block" disabled={busy}>

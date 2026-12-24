@@ -113,7 +113,10 @@ export const schemas = {
       .min(6, 'A senha precisa ter pelo menos 6 caracteres.')
       .max(200, 'Senha muito longa.'),
   }),
-  profession: z.object({ profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.') }),
+  profession: z.object({
+    profession: z.enum(['motorista', 'motoboy'], 'Escolha motorista de aplicativo ou motoboy.'),
+    electric: z.boolean('Informe se o veículo é elétrico.').optional(),
+  }),
   day: z.object({ date: isoDate }),
   billingCheckout: z.object({
     billingType: z.enum(['PIX', 'CREDIT_CARD'], 'Escolha Pix ou cartão de crédito.'),

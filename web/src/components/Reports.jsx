@@ -141,7 +141,7 @@ function Charts({ history, data, period, span, width }) {
   const ranked = categoryTotals(data, span.fixedMonths);
   const catTotal = ranked.reduce((a, [, v]) => a + v, 0);
   const palette = [C.s1, C.s2, C.s3, C.s4, C.s5];
-  const donutItems = ranked.slice(0, 5).map(([name, value], i) => ({ name, value, color: palette[i] }));
+  const donutItems = ranked.slice(0, 5).map(([name, value], i) => ({ name: w.label(name), value, color: palette[i] }));
   const restValue = ranked.slice(5).reduce((a, [, v]) => a + v, 0);
   if (restValue > 0) donutItems.push({ name: `Outras (${ranked.length - 5})`, value: restValue, color: C.other });
 
@@ -225,7 +225,7 @@ function Charts({ history, data, period, span, width }) {
             </div>
             <TableView
               head={['Categoria', 'Valor', '%']}
-              rows={ranked.map(([c, v]) => [c, fmt(v), ((v / catTotal) * 100).toFixed(1).replace('.', ',') + '%'])}
+              rows={ranked.map(([c, v]) => [w.label(c), fmt(v), ((v / catTotal) * 100).toFixed(1).replace('.', ',') + '%'])}
             />
           </>
         ) : (

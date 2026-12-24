@@ -25,7 +25,7 @@ const stepsFor = (w) => {
       at: { tela: 'inicio' },
       target: '[data-tour="meta"]',
       title: 'Quanto fazer no dia',
-      text: 'A meta mínima paga as contas e o combustível. A meta cheia também separa dinheiro para manutenção e reservas. Se hoje render menos, a de amanhã sobe.',
+      text: `A meta mínima paga as contas e ${w.theFuel}. A meta cheia também separa dinheiro para manutenção e reservas. Se hoje render menos, a de amanhã sobe.`,
     },
     {
       at: { tela: 'inicio' },
@@ -54,7 +54,7 @@ const stepsFor = (w) => {
       target: '.screen-tabs',
       title: 'Veja o que sobrou de verdade',
       list: [
-        ['Resumo', `Lucro depois de combustível, manutenção e custos ${w.ofVehicle}`],
+        ['Resumo', `Lucro depois de ${w.fuel.toLowerCase()}, manutenção e custos ${w.ofVehicle}`],
         ['Lançamentos', 'Tudo o que você registrou, para corrigir ou excluir'],
         ['Gráficos', 'Ganhos e gastos ao longo do tempo'],
       ],

@@ -102,7 +102,7 @@ export default function BillsTab({ goal, alerts }) {
           <Icon name="down" size={18} />
         </summary>
         <p className="muted small">
-          Saldo disponível hoje ({fmt(goal.available)}), mais {fmt(pace.netPerDay)} por dia de trabalho (faturamento menos combustível e
+          Saldo disponível hoje ({fmt(goal.available)}), mais {fmt(pace.netPerDay)} por dia de trabalho (faturamento menos {w.fuel.toLowerCase()} e
           reserva) e os ganhos fixos, menos as contas e os gastos do dia a dia previstos ({fmt(goal.variable.perDay)} por dia). Contas sem
           dia de vencimento não aparecem aqui.
         </p>

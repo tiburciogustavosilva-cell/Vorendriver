@@ -27,11 +27,12 @@ export const moreItems = (w) => [
 
 function Account() {
   const { user, logout } = useAuth();
+  const { driver } = useData();
   return (
     <>
       <section className="tile stack">
         <h2 className="tile-title">Você trabalha como</h2>
-        <ProfessionPicker />
+        <ProfessionPicker onSaved={driver.reloadConfig} />
       </section>
       <section className="tile stack">
         <p className="label">Você entrou como</p>
@@ -74,12 +75,13 @@ function BuddyCard({ label, onClick }) {
 function MoreHub({ items, open, openTutorial }) {
   const { driver } = useData();
   const { settings, maintItems } = driver;
+  const w = useWords();
   const off = settings.days_off || [];
   const status = {
     'por-fora': 'Calcule o preço antes de aceitar',
     folgas: off.length ? `Folga: ${[...off].sort().map((d) => WEEKDAYS[d].slice(0, 3).toLowerCase()).join(', ')}` : 'Nenhuma folga marcada',
     carro: maintItems.length ? `${maintItems.length} ${maintItems.length === 1 ? 'item' : 'itens'} de manutenção` : 'Cadastre a manutenção',
-    simulador: 'Combustível, folgas, aluguel',
+    simulador: `${w.fuel}, folgas, aluguel`,
   };
   const row = (icon, label, onClick) => (
     <li key={label}>

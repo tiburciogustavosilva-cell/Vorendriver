@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { Toggle } from '../ui/Field.jsx';
 import WelcomeLayout from './WelcomeLayout.jsx';
 
 const PROFESSIONS = [
@@ -7,27 +8,35 @@ const PROFESSIONS = [
   { id: 'motoboy', label: 'Motoboy', hint: 'iFood, entregas…' },
 ];
 
-/** Opções de profissão: um toque já salva. Usado no primeiro acesso e em Mais > Conta. */
-export function ProfessionPicker() {
+/** Profissão e tipo de veículo: um toque já salva. Usado no primeiro acesso e em Mais > Conta. */
+export function ProfessionPicker({ onSaved }) {
   const { user, setProfession } = useAuth();
+  const [electric, setElectric] = useState(Boolean(user.electric));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const choose = async (id) => {
-    if (id === user.profession) return;
+  const save = async (id, isElectric) => {
     setBusy(true);
     setError('');
     try {
-      await setProfession(id);
+      await setProfession(id, isElectric);
+      onSaved?.();
     } catch (err) {
+      setElectric(Boolean(user.electric));
       setError(err.message);
     } finally {
       setBusy(false);
     }
   };
 
+  const toggleElectric = (on) => {
+    setElectric(on);
+    if (user.profession) save(user.profession, on); // no primeiro acesso, salva junto com a profissão
+  };
+
   return (
     <>
+      <Toggle label="Meu veículo é elétrico" hint="Carro ou moto: o app fala de recarga no lugar de combustível" checked={electric} disabled={busy} onChange={toggleElectric} />
       <div className="profession-picks">
         {PROFESSIONS.map((p) => (
           <button
@@ -36,7 +45,7 @@ export function ProfessionPicker() {
             className={`profession-pick ${user.profession === p.id ? 'on' : ''}`}
             aria-pressed={user.profession === p.id}
             disabled={busy}
-            onClick={() => choose(p.id)}
+            onClick={() => p.id !== user.profession && save(p.id, electric)}
           >
             <img src={`/mascote-${p.id}.webp`} alt="" />
             <strong>{p.label}</strong>

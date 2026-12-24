@@ -221,7 +221,7 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
           {showAll ? 'Ver só as mais usadas' : 'Ver todas as categorias'}
         </button>
         {kind === 'ganho' && category === 'Uber' && (
-          <p className="field-hint">Para {w.trips}, prefira “Meu dia”: ele guarda também o combustível e o km.</p>
+          <p className="field-hint">Para {w.trips}, prefira “Meu dia”: ele guarda também {w.theFuel} e o km.</p>
         )}
       </fieldset>
 
@@ -232,7 +232,7 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
             type="text"
             maxLength={120}
             enterKeyHint="done"
-            placeholder={kind === 'gasto' ? 'Ex.: almoço, troca de óleo' : 'Ex.: venda, reembolso'}
+            placeholder={kind === 'gasto' ? `Ex.: almoço, ${w.maintExpense}` : 'Ex.: venda, reembolso'}
             value={form.description}
             onFocus={() => setActive('description')}
             onChange={(e) => set('description')(e.target.value)}

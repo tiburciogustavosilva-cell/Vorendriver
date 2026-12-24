@@ -1,6 +1,7 @@
 import { fmt } from '../lib/format.js';
 import { WEEKDAYS } from '../lib/driver.js';
 import { HORIZON_DAYS } from '../lib/uberGoal.js';
+import { useWords } from '../hooks/useAuth.jsx';
 
 const dm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const perKm = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
@@ -13,6 +14,8 @@ function deadlineLabel(d) {
 /** Cálculo completo da meta, passo a passo (o mesmo que ficava em "Como a meta foi calculada"). */
 export default function GoalCalc({ g, settings }) {
   const { pace } = g;
+  const w = useWords();
+  const fuel = w.fuel.toLowerCase();
   const b = g.binding;
   const ref = Number(settings.ref_revenue);
   const row = (label, value, cls = '') => (
@@ -25,7 +28,7 @@ export default function GoalCalc({ g, settings }) {
     <div className="goal-calc">
       <p className="muted small">
         Para cada vencimento: (contas até a data + gastos do dia a dia previstos − ganhos fixos − saldo disponível) ÷ dias de trabalho até a
-        data. A meta é o maior desses valores (o vencimento mais apertado manda), mais combustível e reserva do dia.
+        data. A meta é o maior desses valores (o vencimento mais apertado manda), mais {fuel} e reserva do dia.
       </p>
       <table>
         <tbody>
@@ -55,15 +58,15 @@ export default function GoalCalc({ g, settings }) {
           {row('− Guardado nas reservas pessoais neste mês', fmt(g.personalHeld))}
           {row('= Saldo disponível', fmt(g.available), 'total')}
           {row(
-            `Gastos do dia a dia previstos (média de ${g.variable.span || 0} dias, sem combustível, manutenção e gastos pontuais)`,
+            `Gastos do dia a dia previstos (média de ${g.variable.span || 0} dias, sem ${fuel}, manutenção e gastos pontuais)`,
             `${fmt(g.variable.perDay)}/dia`
           )}
-          {row(`Combustível por dia rodado (${pace.fuelFromData ? 'média dos últimos 30 dias' : 'sua referência'})`, fmt(pace.fuelPerDay))}
+          {row(`${w.fuel} por dia rodado (${pace.fuelFromData ? 'média dos últimos 30 dias' : 'sua referência'})`, fmt(pace.fuelPerDay))}
           {row(
             `Reserva de manutenção (${Math.round(pace.kmPerDay)} km/dia${pace.kmFromData ? '' : ', referência'} × ${perKm(g.maintRate)}/km)`,
             fmt(pace.maintPerDay)
           )}
-          {row('Mínima = maior valor por dia + combustível', fmt(g.levels.min), 'total')}
+          {row(`Mínima = maior valor por dia + ${fuel}`, fmt(g.levels.min), 'total')}
           {g.personal.plans
             .filter((x) => x.plan.perDay > 0)
             .map((x) => row(`${x.reserve.kind === 'objetivo' ? 'Objetivo' : 'Reserva'}: ${x.reserve.name}`, `${fmt(x.plan.perDay)}/dia`))}

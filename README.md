@@ -36,6 +36,7 @@ Sistema simples para controlar seus gastos:
 - **Relatórios**: gráficos de ganhos x gastos, saldo por mês, gastos por categoria, gastos por dia e faturamento da Uber por dia.
 - Navegação entre meses, edição e exclusão de lançamentos.
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
+- **Carro ou moto elétrica**: “Meu veículo é elétrico”, no primeiro acesso ou em Mais > Conta. O app fala de recarga no lugar de combustível, e o simulador compara carregar em casa ou no eletroposto. No banco, a recarga continua na categoria “Combustível”.
 - **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 - **Assinatura** (veja [Pagamentos](#pagamentos-asaas)): 7 dias grátis e depois R$ 9,90 por mês no Pix ou no cartão, pelo Asaas.
@@ -201,7 +202,7 @@ Todas as rotas ficam em `/api` e, exceto as de login, exigem a sessão.
 |---|---|---|
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Cadastro, login e saída |
 | GET | `/auth/me` | Usuário logado (ou `null`) |
-| PUT | `/auth/profession` | Escolhe a profissão: `motorista` ou `motoboy` |
+| PUT | `/auth/profession` | `{ profession, electric? }`: profissão (`motorista` ou `motoboy`) e se o veículo é elétrico. Trocar `electric` volta a referência de gasto por dia ao padrão |
 | GET | `/daily-expenses?start=&end=`, `/incomes?start=&end=` | Lançamentos com data no período (`start` ≤ data < `end`) |
 | GET | `/fixed-expenses`, `/fixed-incomes` | Lançamentos mensais |
 | POST / PATCH / DELETE | `/<recurso>` e `/<recurso>/:id` | Criar, alterar (inclui `{ "active": false }`) e excluir |
