@@ -8,6 +8,7 @@ import { Field, MoneyInput } from '../ui/Field.jsx';
 import { useDraft } from '../ui/useDraft.js';
 import { useConfirm } from '../ui/useConfirm.jsx';
 import { fmt } from '../lib/format.js';
+import { isDayFuel } from '../lib/driver.js';
 import { repeatedExpenses } from '../lib/quick.js';
 import Icon from '../nav/Icon.jsx';
 import { applyKey, padInput } from '../ui/NumPad.jsx';
@@ -18,7 +19,7 @@ import {
 const KINDS = {
   gasto: {
     all: CATEGORIES,
-    fallback: ['Combustível', 'Alimentação', 'Manutenção', 'Mercado', 'Contas', 'Outros'],
+    fallback: ['Combustível', 'Recarga', 'Alimentação', 'Manutenção', 'Mercado', 'Contas', 'Outros'],
     api: api.dailyExpenses,
     dateField: 'spent_on',
     saved: 'Gasto salvo!',
@@ -35,11 +36,11 @@ const KINDS = {
 };
 
 // As 6 categorias mais usadas nos últimos 30 dias (completa com as mais comuns)
-function topCategories(kind, lists) {
+function topCategories(kind, lists, hidden) {
   const count = new Map();
   lists.flat().forEach((e) => count.set(e.category, (count.get(e.category) || 0) + 1));
   const used = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
-  const names = [...new Set([...used, ...KINDS[kind].fallback])].filter((n) => KINDS[kind].all.some((c) => c.name === n));
+  const names = [...new Set([...used, ...KINDS[kind].fallback])].filter((n) => n !== hidden && KINDS[kind].all.some((c) => c.name === n));
   return names.slice(0, 6).map((n) => KINDS[kind].all.find((c) => c.name === n));
 }
 
@@ -49,15 +50,17 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
   const cfg = KINDS[kind];
   const w = useWords();
   const { data, driver, todayIso } = useData();
+  const hidden = w.electric ? 'Combustível' : 'Recarga'; // a energia que este veículo não usa
   const top = useMemo(
     () =>
       topCategories(
         kind,
         kind === 'gasto'
-          ? [data.daily, driver.recent.daily].map((l) => l.filter((e) => e.description !== 'Combustível Uber'))
-          : [data.income, driver.recent.incomes].map((l) => l.filter((e) => e.category !== 'Uber'))
+          ? [data.daily, driver.recent.daily].map((l) => l.filter((e) => !isDayFuel(e)))
+          : [data.income, driver.recent.incomes].map((l) => l.filter((e) => e.category !== 'Uber')),
+        hidden
       ),
-    [kind, data.daily, data.income, driver.recent.daily, driver.recent.incomes]
+    [kind, hidden, data.daily, data.income, driver.recent.daily, driver.recent.incomes]
   );
   const initial = () =>
     editItem
@@ -89,7 +92,7 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
   const category = form.category || top[0].name;
   // a categoria escolhida aparece sempre, mesmo fora das mais usadas
   const picked = cfg.all.find((c) => c.name === category);
-  const shown = showAll ? cfg.all : !picked || top.includes(picked) ? top : [...top.slice(0, 5), picked];
+  const shown = showAll ? cfg.all.filter((c) => c.name !== hidden || c === picked) : !picked || top.includes(picked) ? top : [...top.slice(0, 5), picked];
 
   const submit = async (ev) => {
     ev?.preventDefault();

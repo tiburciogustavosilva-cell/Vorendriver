@@ -83,6 +83,7 @@ export const schemas = {
     km_per_day: z.number('Km por dia inválido.').min(0, 'Km por dia inválido.').max(5000, 'Km por dia inválido.'),
     ref_revenue: money(0, 'Faturamento de referência inválido.'),
     ref_fuel: money(0, 'Gasolina de referência inválida.'),
+    ref_charge: money(0, 'Recarga de referência inválida.').optional().default(0),
     fuel_type: z.enum(['gasolina', 'etanol'], 'Combustível inválido.').optional().default('gasolina'),
     price_gas: z.number('Preço da gasolina inválido.').min(0, 'Preço da gasolina inválido.').max(100, 'Preço da gasolina inválido.').optional().default(0),
     price_ethanol: z.number('Preço do etanol inválido.').min(0, 'Preço do etanol inválido.').max(100, 'Preço do etanol inválido.').optional().default(0),

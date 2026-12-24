@@ -99,7 +99,7 @@ export async function weeklySummary(userId, todayIso) {
     ),
     query(
       `select spent_on::text as day, sum(amount)::float as amount from daily_expenses
-        where user_id = $1 and spent_on >= $2 and spent_on <= $3 and category = 'Combustível'
+        where user_id = $1 and spent_on >= $2 and spent_on <= $3 and category in ('Combustível', 'Recarga')
         group by spent_on`,
       [userId, start, todayIso]
     ),

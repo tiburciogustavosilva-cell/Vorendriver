@@ -13,7 +13,7 @@ create table if not exists users (
 );
 -- Profissão: nula até a pessoa escolher (o app pede antes de abrir)
 alter table users add column if not exists profession text check (profession in ('motorista', 'motoboy'));
--- Carro ou moto elétrica: muda os textos (combustível vira recarga). O gasto continua na categoria 'Combustível'
+-- Carro ou moto elétrica: o gasto do dia com energia entra na categoria 'Recarga' em vez de 'Combustível'
 alter table users add column if not exists electric boolean not null default false;
 -- Tutorial: abre sozinho no primeiro acesso. A coluna nasce "true" para as contas que já existiam
 -- não receberem o tutorial, e o padrão passa a "false" para as contas novas.
@@ -120,6 +120,9 @@ create table if not exists driver_settings (
   ref_fuel         numeric(12, 2) not null default 90 check (ref_fuel >= 0),
   updated_at       timestamptz not null default now()
 );
+
+-- Referência de recarga por dia (elétrico), separada da de combustível: trocar de veículo não apaga nenhuma das duas
+alter table driver_settings add column if not exists ref_charge numeric(12, 2) not null default 0 check (ref_charge >= 0);
 
 -- Combustível: preço e consumo real (km/l) de cada combustível
 alter table driver_settings add column if not exists fuel_type text not null default 'gasolina' check (fuel_type in ('gasolina', 'etanol'));

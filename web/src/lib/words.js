@@ -1,8 +1,7 @@
 import { catIcon } from './categories.js';
 
 // Textos que mudam com a profissão e com o tipo de veículo (combustão ou elétrico). No banco nada muda: 'Uber' é a categoria interna do faturamento
-// dos aplicativos para as duas profissões (é por ela que a meta e o lucro são calculados), e
-// 'Combustível' é a do gasto com energia, também no elétrico.
+// dos aplicativos para as duas profissões (é por ela que a meta e o lucro são calculados).
 const WORDS = {
   motorista: {
     vehicle: 'carro',
@@ -50,24 +49,18 @@ const WORDS = {
     maintCost: '300',
     maintKm: '10000',
     // Categoria ou descrição criada pelo app
-    label: (name) => ({ Uber: 'Entregas', 'Combustível Uber': 'Combustível das entregas' })[name] || name,
+    label: (name) => ({ Uber: 'Entregas', 'Combustível Uber': 'Combustível das entregas', 'Recarga Uber': 'Recarga das entregas' })[name] || name,
     icon: (name) => (name === 'Uber' ? 'moto' : catIcon(name)),
   },
 };
 
-const COMBUSTION = { electric: false, fuel: 'Combustível', theFuel: 'o combustível', energy: 'Gasolina', fuelIcon: 'fuel', maintExpense: 'troca de óleo' };
-const ELECTRIC = { electric: true, fuel: 'Recarga', theFuel: 'a recarga', energy: 'Recarga', fuelIcon: 'charge', maintExpense: 'troca de pneu' };
-const FUEL_NAMES = ['Combustível', 'Combustível Uber']; // só os nomes criados pelo app, nunca o que a pessoa digitou
+// fuel é também o nome da categoria do gasto
+const COMBUSTION = { electric: false, fuel: 'Combustível', theFuel: 'o combustível', energy: 'Gasolina', maintExpense: 'troca de óleo' };
+const ELECTRIC = { electric: true, fuel: 'Recarga', theFuel: 'a recarga', energy: 'Recarga', maintExpense: 'troca de pneu' };
 
 const withEnergy = (base) => ({
   combustion: { ...base, ...COMBUSTION },
-  electric: {
-    ...base,
-    ...ELECTRIC,
-    maintItems: base.electricMaintItems,
-    label: (name) => (FUEL_NAMES.includes(name) ? base.label(name).replace('Combustível', 'Recarga') : base.label(name)),
-    icon: (name) => (name === 'Combustível' ? 'charge' : base.icon(name)),
-  },
+  electric: { ...base, ...ELECTRIC, maintItems: base.electricMaintItems },
 });
 // Montado uma vez só: o mesmo objeto a cada render
 const ALL = { motorista: withEnergy(WORDS.motorista), motoboy: withEnergy(WORDS.motoboy) };

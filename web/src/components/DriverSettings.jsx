@@ -116,7 +116,8 @@ function MaintenanceItems({ items, onChanged }) {
 export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged }) {
   const w = useWords();
   const toast = useToast();
-  const toForm = (s) => Object.fromEntries(['car_value', 'depreciation_pct', 'km_per_day', 'ref_revenue', 'ref_fuel'].map((k) => [k, toInputBR(s[k] ?? '')]));
+  const refFuel = w.electric ? 'ref_charge' : 'ref_fuel';
+  const toForm = (s) => Object.fromEntries(['car_value', 'depreciation_pct', 'km_per_day', 'ref_revenue', refFuel].map((k) => [k, toInputBR(s[k] ?? '')]));
   const [form, setForm] = useState(() => toForm(settings));
   const [save, busy] = useSaveSettings(settings, onSaved);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,11 +151,11 @@ export function VehicleSettings({ settings, maintItems, onSaved, onItemsChanged 
         <h3 className="field-label">Sua média por dia</h3>
         <p className="muted small">
           Usada só enquanto você ainda não tem dias lançados.
-          {w.electric && ' Carrega em casa e já cadastrou a conta de luz? Deixe a recarga em 0, para não contar duas vezes.'}
+          {w.electric && ` Carrega em casa? Lance a recarga de cada dia e cadastre a conta de luz sem a parte ${w.ofVehicle}: assim ela entra no lucro e não conta duas vezes.`}
         </p>
         <div className="field-row three">
           {input(MoneyInput, 'ref_revenue', 'Faturamento')}
-          {input(MoneyInput, 'ref_fuel', w.energy)}
+          {input(MoneyInput, refFuel, w.energy)}
           {input(NumberInput, 'km_per_day', 'Km', { suffix: 'km' })}
         </div>
         <button type="submit" className="btn primary block" disabled={busy}>

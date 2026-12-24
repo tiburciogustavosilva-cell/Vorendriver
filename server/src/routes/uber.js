@@ -17,6 +17,18 @@ async function findDay(db, userId, date, exceptId = null) {
   return rows[0]?.id || null;
 }
 
+// Grava o gasto do dia com energia: recarga no veículo elétrico, combustível nos outros
+async function insertFuel(db, userId, amount, date) {
+  const { rows } = await db.query(
+    `insert into daily_expenses (user_id, description, category, amount, spent_on)
+     select id, case when electric then 'Recarga Uber' else 'Combustível Uber' end,
+            case when electric then 'Recarga' else 'Combustível' end, $2::numeric, $3::date
+       from users where id = $1 returning *`,
+    [userId, amount, date]
+  );
+  return rows[0];
+}
+
 // Lista os dias rodados no período (start <= data < end).
 // Faturamento e data vêm do ganho ligado ao dia; o combustível, do gasto ligado.
 router.get(
@@ -28,7 +40,7 @@ router.get(
     if (start) where += ` and i.received_on >= $${params.push(start)}`;
     if (end) where += ` and i.received_on < $${params.push(end)}`;
     const { rows } = await query(
-      `select w.id, i.received_on as date, i.amount as revenue, coalesce(e.amount, 0) as fuel,
+      `select w.id, i.received_on as date, i.amount as revenue, coalesce(e.amount, 0) as fuel, e.category as fuel_category,
               w.km_total, w.km_empty, w.hours, w.income_id, w.fuel_expense_id
          from work_logs w
          join incomes i on i.id = w.income_id
@@ -59,16 +71,7 @@ router.post(
           [req.userId, amount, date]
         )
       ).rows[0];
-      let expense = null;
-      if (fuel > 0) {
-        expense = (
-          await db.query(
-            `insert into daily_expenses (user_id, description, category, amount, spent_on)
-             values ($1, 'Combustível Uber', 'Combustível', $2, $3) returning *`,
-            [req.userId, fuel, date]
-          )
-        ).rows[0];
-      }
+      const expense = fuel > 0 ? await insertFuel(db, req.userId, fuel, date) : null;
       const log = (
         await db.query(
           `insert into work_logs (user_id, income_id, fuel_expense_id, km_total, km_empty, hours)
@@ -112,13 +115,7 @@ router.put(
       if (fuel > 0 && fuelId) {
         await db.query('update daily_expenses set amount = $1, spent_on = $2 where id = $3 and user_id = $4', [fuel, date, fuelId, req.userId]);
       } else if (fuel > 0) {
-        fuelId = (
-          await db.query(
-            `insert into daily_expenses (user_id, description, category, amount, spent_on)
-             values ($1, 'Combustível Uber', 'Combustível', $2, $3) returning id`,
-            [req.userId, fuel, date]
-          )
-        ).rows[0].id;
+        fuelId = (await insertFuel(db, req.userId, fuel, date)).id;
       } else if (fuelId) {
         await db.query('update work_logs set fuel_expense_id = null where id = $1', [id]);
         await db.query('delete from daily_expenses where id = $1 and user_id = $2', [fuelId, req.userId]);

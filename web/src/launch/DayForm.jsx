@@ -327,10 +327,11 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
   });
 
   const amount = parseNumberBR(form.amount) || 0;
+  const fuelName = (editing || found)?.fuel_category || w.fuel; // um dia antigo continua com a energia da época
   const empty = VALUES.every((f) => !form[f]);
   const usual = useMemo(
-    () => ({ fuel: usualValues(driver.recent.logs, 'fuel', w.electric ? 1 : 10), km_total: usualValues(driver.recent.logs, 'km_total') }),
-    [driver.recent.logs, w.electric]
+    () => ({ fuel: usualValues(driver.recent.logs.filter((l) => l.fuel_category === w.fuel), 'fuel', w.electric ? 1 : 10), km_total: usualValues(driver.recent.logs, 'km_total') }),
+    [driver.recent.logs, w]
   );
   const input = (name) => ({
     id: `${uid}-${name}`,
@@ -446,7 +447,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
       )}
 
       <div className="quick-rows">
-        <QuickRow {...row('fuel')} label={w.fuel} icon={w.fuelIcon} usual={usual.fuel} format={fmt}>
+        <QuickRow {...row('fuel')} label={fuelName} icon={w.icon(fuelName)} usual={usual.fuel} format={fmt}>
           <MoneyInput {...input('fuel')} placeholder="0" />
         </QuickRow>
         <QuickRow {...row('km_total')} label="Km rodado" icon="path" usual={usual.km_total} format={(v) => `${v} km`}>

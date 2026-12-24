@@ -79,14 +79,15 @@ const AFTER = {
   app: /^ ?(?:reais )?(?:na|no|da|do|pela|pelo) (?:uber|app|indrive|ifood|lalamove|rappi|loggi)\b/,
 };
 const BEFORE = {
-  fuel: new RegExp(`(?:${FUEL}|abasteci|abastecimento|carreguei)[^\\d]*$`),
+  // sem passar por vírgula: em "carreguei em casa, 280 reais" o 280 não é da recarga
+  fuel: new RegExp(`(?:${FUEL},? ?|(?:${FUEL}|abasteci|abastecimento|carreguei)[^\\d,]*)$`),
   km: /(?:rodei|andei|km)(?: uns| so)? ?$/,
   hours: /trabalhei(?: umas| so)? ?$/,
   amount: /(?:fiz|faturei|ganhei|tirei|deu|faturamento|total)(?: de| uns| hoje| ontem| so| total)* ?$/,
 };
 
 export function parseSpeech(text) {
-  const s = clean(text || '');
+  const s = clean(text || '').replace(new RegExp(`\\bsem ${FUEL}`, 'g'), '');
   const out = {};
   const add = (field, value) => {
     if (out[field] == null) out[field] = value;
@@ -108,10 +109,10 @@ export function parseSpeech(text) {
     else if (take(AFTER.hours)) add('hours', value);
     else if (take(AFTER.app)) out.amount = (out.amount || 0) + value; // "180 na Uber e 95 na 99": soma
     else if (BEFORE.amount.test(before)) add('amount', value);
-    else if (BEFORE.fuel.test(before)) add('fuel', value);
-    else if (take(AFTER.fuel)) add('fuel', value);
     else if (BEFORE.km.test(before)) add('km_total', value);
     else if (BEFORE.hours.test(before)) add('hours', value);
+    else if (BEFORE.fuel.test(before)) add('fuel', value);
+    else if (take(AFTER.fuel)) add('fuel', value);
     else add('amount', value);
   }
   if (!Object.keys(out).length) return null;

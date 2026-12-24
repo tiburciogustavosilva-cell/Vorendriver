@@ -64,16 +64,8 @@ router.put(
   requireAuth,
   asyncHandler(async (req, res) => {
     const { profession, electric } = parse(schemas.profession, req.body);
-    // Trocou entre combustão e elétrico: a referência de gasto por dia era da outra energia, então volta ao padrão.
-    // No elétrico o padrão é 0, porque quem carrega em casa já paga na conta de luz.
     const { rows } = await query(
-      `with old as (select id, electric from users where id = $1),
-            ref as (
-              insert into driver_settings (user_id, ref_fuel)
-              select id, case when $3::boolean then 0 else 90 end from old where electric <> $3::boolean
-              on conflict (user_id) do update set ref_fuel = excluded.ref_fuel, updated_at = now()
-            )
-       update users set profession = $2, electric = coalesce($3::boolean, electric) where id = $1
+      `update users set profession = $2, electric = coalesce($3::boolean, electric) where id = $1
        returning id, email, profession, electric, tutorial_seen`,
       [req.userId, profession, electric ?? null]
     );

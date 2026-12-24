@@ -3,6 +3,7 @@ export const CATEGORIES = [
   { name: 'Alimentação', icon: 'food' },
   { name: 'Mercado', icon: 'cart' },
   { name: 'Combustível', icon: 'fuel' },
+  { name: 'Recarga', icon: 'charge' }, // energia do carro ou da moto elétrica
   { name: 'Transporte', icon: 'bus' },
   { name: 'Veículo', icon: 'car' }, // parcela, aluguel ou seguro do carro
   { name: 'Manutenção', icon: 'wrench' }, // pneu, óleo, freio (sai da reserva de manutenção)

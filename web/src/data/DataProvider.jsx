@@ -4,6 +4,7 @@ import { maintenanceRatePerKm } from '../lib/driver.js';
 import { billAlerts, computeDynamicGoal } from '../lib/uberGoal.js';
 import { todayProfit } from '../lib/carState.js';
 import { pendingDays } from '../lib/quick.js';
+import { useAuth } from '../hooks/useAuth.jsx';
 import { useDriverData } from '../hooks/useDriverData.js';
 import { useMonthData } from '../hooks/useMonthData.js';
 import { useToast } from '../hooks/useToast.jsx';
@@ -19,6 +20,7 @@ const ym = (d) => ({ year: d.getFullYear(), month: d.getMonth() });
  */
 export function DataProvider({ children }) {
   const toast = useToast();
+  const electric = Boolean(useAuth().user?.electric);
   const { go } = useNav();
   // Não repete o mesmo aviso de erro enquanto as novas tentativas automáticas falham
   const lastError = useRef({ msg: '', at: 0 });
@@ -92,8 +94,9 @@ export function DataProvider({ children }) {
       reserves: driver.reserves,
       reserveMoves: driver.reserveMoves,
       skipped: driver.stats?.skipped,
+      electric,
     }),
-    [data, driver.recent, driver.monthLogs, driver.settings, driver.maintItems, driver.reserves, driver.reserveMoves, driver.stats]
+    [electric, data, driver.recent, driver.monthLogs, driver.settings, driver.maintItems, driver.reserves, driver.reserveMoves, driver.stats]
   );
   const goal = useMemo(
     () => (driver.loaded && version > 0 ? computeDynamicGoal(goalInputs) : null),

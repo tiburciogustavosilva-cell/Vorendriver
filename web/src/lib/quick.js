@@ -1,6 +1,6 @@
 // Atalhos do lançamento rápido, tirados dos últimos 30 dias da própria pessoa
 import { parseISODate, toISODate } from './format.js';
-import { addDays, isDayOff, isUber } from './driver.js';
+import { addDays, isDayFuel, isDayOff, isUber } from './driver.js';
 
 const PENDING_WINDOW = 7; // até quantos dias para trás o app oferece colocar em dia
 
@@ -24,7 +24,7 @@ export function repeatedExpenses(entries, todayIso) {
   const groups = new Map();
   // a lista do mês e a dos últimos 30 dias se sobrepõem: cada gasto conta uma vez só
   for (const e of new Map(entries.map((x) => [x.id, x])).values()) {
-    if (e.spent_on < from || e.description === 'Combustível Uber') continue;
+    if (e.spent_on < from || isDayFuel(e)) continue;
     const amount = Number(e.amount);
     const key = `${e.description.trim().toLowerCase()}|${e.category}|${amount}`;
     const group = groups.get(key) || { key, description: e.description, category: e.category, amount, times: 0 };

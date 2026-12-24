@@ -3,7 +3,7 @@ import { api } from '../api/client.js';
 import { monthRange, toISODate } from '../lib/format.js';
 
 const DEFAULT_SETTINGS = {
-  car_value: 0, depreciation_pct: 10, days_off: [], km_per_day: 150, ref_revenue: 290, ref_fuel: 90,
+  car_value: 0, depreciation_pct: 10, days_off: [], km_per_day: 150, ref_revenue: 290, ref_fuel: 90, ref_charge: 0,
   fuel_type: 'gasolina', price_gas: 0, price_ethanol: 0, kml_gas: 0, kml_ethanol: 0,
   car_color: 'azul', car_accessory: 'nenhum',
 };

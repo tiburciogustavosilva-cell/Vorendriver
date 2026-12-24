@@ -33,7 +33,7 @@ function DayItem({ entry, onOpen }) {
   const l = entry.log;
   const km = Number(l.km_total) || 0;
   const hours = Number(l.hours) || 0;
-  const facts = [km && `${num(km)} km`, hours && `${num(hours, 1)} h`, km && `${fmt(l.revenue / km)}/km`, hours && `${fmt(l.revenue / hours)}/h`, Number(l.fuel) > 0 && `${w.fuel.toLowerCase()} ${fmt(l.fuel)}`].filter(Boolean);
+  const facts = [km && `${num(km)} km`, hours && `${num(hours, 1)} h`, km && `${fmt(l.revenue / km)}/km`, hours && `${fmt(l.revenue / hours)}/h`, Number(l.fuel) > 0 && `${(l.fuel_category || w.fuel).toLowerCase()} ${fmt(l.fuel)}`].filter(Boolean);
   return (
     <button type="button" className="item" onClick={onOpen}>
       <IconTile name={w.vehicle === 'moto' ? 'moto' : 'wheel'} />

@@ -47,16 +47,22 @@ function variableSpendPerDay(recentDaily, today) {
 }
 
 // Ritmo recente (últimos 30 dias, sem hoje): faturamento, combustível e km por dia rodado
-function recentPace(recent, settings, maintRate, fuelFactor = 1) {
+function recentPace(recent, settings, maintRate, fuelFactor, electric) {
   const uber = recent.incomes.filter(isUber);
   const byDay = new Map();
   uber.forEach((e) => byDay.set(e.received_on, (byDay.get(e.received_on) || 0) + Number(e.amount)));
   const daysWorked = byDay.size;
-  const fuelTotal = sum(recent.daily.filter(isFuel));
+  // Trocou de veículo (combustão x elétrico)? Vale só o que veio depois do último gasto com a outra energia
+  const energy = electric ? 'Recarga' : 'Combustível';
+  const fuels = recent.daily.filter(isFuel);
+  const since = fuels.reduce((max, e) => (e.category !== energy && e.spent_on > max ? e.spent_on : max), '');
+  const fuelTotal = sum(fuels.filter((e) => e.spent_on > since));
+  const fuelDays = [...byDay.keys()].filter((day) => day > since).length;
+  const fuelFromData = Boolean(fuelDays && fuelTotal);
   const kmLogs = recent.logs.filter((l) => Number(l.km_total) > 0);
 
   const revenuePerDay = daysWorked ? sum(uber) / daysWorked : Number(settings.ref_revenue);
-  const fuelPerDay = (daysWorked && fuelTotal ? fuelTotal / daysWorked : Number(settings.ref_fuel)) * fuelFactor;
+  const fuelPerDay = (fuelFromData ? fuelTotal / fuelDays : Number(settings[electric ? 'ref_charge' : 'ref_fuel']) || 0) * fuelFactor;
   const kmPerDay = kmLogs.length ? kmLogs.reduce((a, l) => a + Number(l.km_total), 0) / kmLogs.length : Number(settings.km_per_day);
   const maintPerDay = maintRate * kmPerDay;
   return {
@@ -64,7 +70,7 @@ function recentPace(recent, settings, maintRate, fuelFactor = 1) {
     bestDay: daysWorked ? Math.max(...byDay.values()) : 0,
     revenuePerDay,
     fuelPerDay,
-    fuelFromData: Boolean(daysWorked && fuelTotal),
+    fuelFromData,
     kmPerDay,
     kmFromData: kmLogs.length > 0,
     maintPerDay,
@@ -89,9 +95,10 @@ function recentPace(recent, settings, maintRate, fuelFactor = 1) {
  * data: lançamentos do mês atual; recent: { logs, incomes, daily } dos últimos 30 dias (sem hoje);
  * monthLogs: dias rodados do mês atual; reserves: reservas pessoais (com saved); reserveMoves: movimentos do mês atual.
  * skipped: datas marcadas como "Não rodei", que contam como folga.
+ * electric: veículo elétrico (o gasto com energia é a recarga).
  * fuelFactor (simulador): multiplica o combustível, ex.: 1.1 = gasolina 10% mais cara.
  */
-export function computeDynamicGoal({ data, recent, monthLogs, settings, maintItems, reserves = [], reserveMoves = [], skipped = [], fuelFactor = 1 }) {
+export function computeDynamicGoal({ data, recent, monthLogs, settings, maintItems, reserves = [], reserveMoves = [], skipped = [], fuelFactor = 1, electric = false }) {
   const today = startOfDay(new Date());
   const todayIso = toISODate(today);
   const D = today.getDate();
@@ -114,7 +121,7 @@ export function computeDynamicGoal({ data, recent, monthLogs, settings, maintIte
   const available = balance - reserveHeld - personalHeld;
 
   const variable = variableSpendPerDay(recent.daily, today);
-  const pace = recentPace(recent, settings, maintRate, fuelFactor);
+  const pace = recentPace(recent, settings, maintRate, fuelFactor, electric);
   const occurrences = upcomingOccurrences(data, today);
   const noDueDay = fixedExp.filter((f) => !f.due_day);
 

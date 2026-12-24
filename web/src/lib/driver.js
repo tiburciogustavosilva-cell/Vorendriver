@@ -3,7 +3,9 @@ import { daysInMonth, isCurrentMonth, sum, toISODate } from './format.js';
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 export const isUber = (e) => e.category === 'Uber' || /uber/i.test(e.description);
-export const isFuel = (e) => e.category === 'Combustível';
+export const isFuel = (e) => e.category === 'Combustível' || e.category === 'Recarga';
+/** Gasto criado junto com um dia rodado (não é um gasto que a pessoa lança à parte). */
+export const isDayFuel = (e) => e.description === 'Combustível Uber' || e.description === 'Recarga Uber';
 export const isMaintenance = (e) => e.category === 'Manutenção';
 export const isVehicle = (e) => e.category === 'Veículo';
 

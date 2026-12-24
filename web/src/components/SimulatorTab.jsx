@@ -290,8 +290,8 @@ function ChargeChoice({ kmPerDay, workDays30 }) {
         <p className="muted small">Preencha os dois preços e o consumo para comparar.</p>
       )}
       <p className="muted small">
-        É uma estimativa: parte da energia se perde na recarga. Se a conta de luz já está em Contas, não lance também a recarga de casa, para
-        não contar duas vezes.
+        É uma estimativa: parte da energia se perde na recarga. Carrega em casa? Lance esse valor no seu dia e cadastre a conta de luz sem a
+        parte {w.ofVehicle}: assim a recarga entra no lucro e não conta duas vezes.
       </p>
     </section>
   );
@@ -464,7 +464,7 @@ export default function SimulatorTab({ inputs, goal, driver }) {
         <FuelChoice
           settings={driver.settings}
           onSaved={driver.setSettings}
-          recentLogs={driver.recent.logs}
+          recentLogs={driver.recent.logs.filter((l) => l.fuel_category !== 'Recarga')}
           kmPerDay={goal.pace.kmPerDay}
           workDays30={goal.workDaysHorizon}
         />

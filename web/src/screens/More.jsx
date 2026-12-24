@@ -27,12 +27,11 @@ export const moreItems = (w) => [
 
 function Account() {
   const { user, logout } = useAuth();
-  const { driver } = useData();
   return (
     <>
       <section className="tile stack">
         <h2 className="tile-title">Você trabalha como</h2>
-        <ProfessionPicker onSaved={driver.reloadConfig} />
+        <ProfessionPicker />
       </section>
       <section className="tile stack">
         <p className="label">Você entrou como</p>
