@@ -4,6 +4,15 @@ import { addDays, isDayFuel, isDayOff, isUber } from './driver.js';
 
 const PENDING_WINDOW = 7; // até quantos dias para trás o app oferece colocar em dia
 
+const KEEP_DATE = 30 * 60 * 1000; // depois disso o formulário volta a abrir em Hoje
+let kept = null;
+
+/** "Outra data" do último lançamento salvo, para lançar vários no mesmo dia. Salvar em Hoje ou Ontem (iso vazio) esquece. */
+export const keepDate = (iso, now = Date.now()) => {
+  kept = iso ? { iso, at: now } : null;
+};
+export const keptDate = (now = Date.now()) => (kept && now - kept.at < KEEP_DATE ? kept.iso : null);
+
 /** Valores de costume de um campo do dia (km, combustível), arredondados de step em step. No máximo 2, do menor para o maior. */
 export function usualValues(logs, field, step = 10) {
   const count = new Map();

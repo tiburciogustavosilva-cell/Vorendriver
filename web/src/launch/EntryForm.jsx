@@ -13,7 +13,7 @@ import { repeatedExpenses } from '../lib/quick.js';
 import Icon from '../nav/Icon.jsx';
 import { applyKey, padInput } from '../ui/NumPad.jsx';
 import {
-  CategoryChips, choiceFromDate, dateFromChoice, DatePill, focusFirstError, isNetworkError, OFFLINE_MSG, restoreDraftDate, useFormFooter,
+  CategoryChips, choiceFromDate, dateFromChoice, DatePill, focusFirstError, isNetworkError, keepChoice, OFFLINE_MSG, restoreDraftDate, startChoice, useFormFooter,
 } from './common.jsx';
 
 const KINDS = {
@@ -70,7 +70,7 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
           category: editItem.category,
           description: editItem.description === editItem.category ? '' : w.label(editItem.description),
         }
-      : { when: 'hoje', other: '', amount: '', category: '', description: '' }; // sem escolha, vale a mais usada
+      : { ...startChoice(), amount: '', category: '', description: '' }; // sem escolha, vale a mais usada
   const [form, setForm, draft] = useDraft(editItem ? `rascunho-${kind}-${editItem.id}` : `rascunho-${kind}`, initial, restoreDraftDate);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -134,6 +134,7 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
       } else {
         const created = await cfg.api.create(payload);
         undo = () => cfg.api.remove(created.id);
+        keepChoice(form);
       }
       draft.clear();
       onDone({ title: editItem ? cfg.updated : cfg.saved, date, undo });
@@ -167,15 +168,18 @@ export default function EntryForm({ kind, editItem, onDone, onRemoved, setFooter
     onDelete: editItem ? remove : null,
   });
 
-  // Gasto que se repete: um toque salva com a data de hoje, e o aviso traz o Desfazer
+  // Gasto que se repete: um toque salva na data escolhida, e o aviso traz o Desfazer
   const repeat = async (g) => {
     if (busy) return;
+    if (!date || date > todayIso) return setErrors({ when: 'Escolha hoje ou um dia que já passou.' });
     if (!navigator.onLine) return setFormError('Sem internet: este gasto não foi salvo. Tente de novo quando a conexão voltar.');
     setBusy(true);
     setFormError('');
     try {
-      const created = await cfg.api.create({ description: g.description, category: g.category, amount: g.amount, spent_on: todayIso });
-      onDone({ title: `${w.label(g.description)} de ${fmt(g.amount)} salvo!`, date: todayIso, undo: () => cfg.api.remove(created.id) });
+      const created = await cfg.api.create({ description: g.description, category: g.category, amount: g.amount, spent_on: date });
+      keepChoice(form);
+      draft.clear();
+      onDone({ title: `${w.label(g.description)} de ${fmt(g.amount)} salvo!`, date, undo: () => cfg.api.remove(created.id) });
     } catch (err) {
       setFormError(isNetworkError(err) ? 'Sem internet: este gasto não foi salvo. Tente de novo quando a conexão voltar.' : err.message);
     } finally {

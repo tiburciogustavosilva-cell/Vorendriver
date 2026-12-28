@@ -14,13 +14,18 @@ import { useDraft } from '../ui/useDraft.js';
 import { useConfirm } from '../ui/useConfirm.jsx';
 import { speechSupported, useSpeech } from '../ui/useSpeech.js';
 import {
-  choiceFromDate, dateFromChoice, DatePill, focusFirstError, isNetworkError, nextIso, OFFLINE_MSG, restoreDraftDate, useFormFooter,
+  choiceFromDate, dateFromChoice, DatePill, focusFirstError, isNetworkError, keepChoice, nextIso, OFFLINE_MSG, restoreDraftDate, startChoice, useFormFooter,
 } from './common.jsx';
 
 const DETAILS_KEY = 'lancar-mais-detalhes';
 const VOICE_KEY = 'voz-avisada';
+// Mantém a data do último lançamento, menos se esse dia já foi lançado (abriria somando nele sem querer)
+const startDay = (logs) => {
+  const choice = startChoice();
+  return logs.some((l) => l.date === choice.other) ? { when: 'hoje', other: '' } : choice;
+};
 const VALUES = ['amount', 'fuel', 'km_total', 'km_empty', 'hours'];
-const blank = () => ({ when: 'hoje', other: '', amount: '', fuel: '', km_total: '', km_empty: '', hours: '' });
+const blank = (logs) => ({ ...startDay(logs), amount: '', fuel: '', km_total: '', km_empty: '', hours: '' });
 const dm = (iso) => parseISODate(iso).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 function fromLog(log) {
@@ -117,7 +122,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
   const formRef = useRef();
   const [editing, setEditing] = useState(editLog || null);
   const draftKey = editing ? `rascunho-dia-${editing.id}` : 'rascunho-dia';
-  const [form, setForm, draft] = useDraft(draftKey, () => (editing ? fromLog(editing) : blank()), restoreDraftDate);
+  const [form, setForm, draft] = useDraft(draftKey, () => (editing ? fromLog(editing) : blank(driver.recent.logs)), restoreDraftDate);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -236,6 +241,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
         const res = await api.uber.createDay(payload);
         undo = () => api.uber.removeDay(res.log.id);
       }
+      if (!editing) keepChoice(form);
       draft.clear();
       onDone({ title: current ? 'Somado ao dia!' : editing ? 'Dia atualizado!' : 'Dia salvo!', day, date, undo });
     } catch (err) {
@@ -360,7 +366,7 @@ export default function DayForm({ editLog, onDone, onRemoved, setFooter }) {
       {draft.restored && !empty && (
         <p className="form-banner warn" role="status">
           Este lançamento ainda não foi salvo.{' '}
-          <button type="button" className="link-btn" onClick={() => draft.clear(editing ? fromLog(editing) : blank())}>
+          <button type="button" className="link-btn" onClick={() => draft.clear(editing ? fromLog(editing) : blank(driver.recent.logs))}>
             Descartar rascunho
           </button>
         </p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseISODate, toISODate } from '../lib/format.js';
+import { keepDate, keptDate } from '../lib/quick.js';
 import { useWords } from '../hooks/useAuth.jsx';
 import Icon from '../nav/Icon.jsx';
 import { Segmented } from '../ui/Field.jsx';
@@ -26,6 +27,10 @@ export function choiceFromDate(iso) {
   if (iso === shift(-1)) return { when: 'ontem', other: '' };
   return { when: 'outra', other: iso };
 }
+
+// Lançamento novo: abre na "Outra data" do último salvo, se foi há pouco; senão, em Hoje
+export const startChoice = () => choiceFromDate(keptDate() || shift(0));
+export const keepChoice = ({ when, other }) => keepDate(when === 'outra' ? other : null);
 
 // Um rascunho de "Hoje" aberto em outro dia continua valendo para o dia em que foi escrito
 export function restoreDraftDate(saved) {

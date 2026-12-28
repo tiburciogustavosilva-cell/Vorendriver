@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { countWorkDays, nextWorkDay } from './driver.js';
 import { parseISODate, toISODate } from './format.js';
-import { pendingDays, repeatedExpenses, usualValues } from './quick.js';
+import { keepDate, keptDate, pendingDays, repeatedExpenses, usualValues } from './quick.js';
 
 test('valores de costume: os 2 mais comuns, em ordem', () => {
   const logs = [152, 148, 181, 179, 90, null].map((km_total) => ({ km_total }));
@@ -11,6 +11,17 @@ test('valores de costume: os 2 mais comuns, em ordem', () => {
   assert.deepEqual(usualValues([], 'fuel'), []);
   // recarga de moto custa poucos reais: de 10 em 10 ela sumiria
   assert.deepEqual(usualValues([{ fuel: 4.2 }, { fuel: 3.9 }], 'fuel', 1), [4]);
+});
+
+test('data mantida: vale por 30 minutos e some ao salvar em Hoje ou Ontem', () => {
+  const min = 60 * 1000;
+  assert.equal(keptDate(0), null);
+  keepDate('2026-12-12', 0);
+  assert.equal(keptDate(29 * min), '2026-12-12');
+  assert.equal(keptDate(30 * min), null);
+  keepDate('2026-12-12', 0);
+  keepDate(null, min);
+  assert.equal(keptDate(2 * min), null);
 });
 
 test('gastos repetidos: conta cada gasto uma vez e ignora os antigos e o combustível do dia', () => {
