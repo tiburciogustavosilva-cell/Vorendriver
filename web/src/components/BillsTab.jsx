@@ -30,6 +30,7 @@ function Bill({ b }) {
 // Contas dos próximos 30 dias, com a projeção "nesse ritmo"
 export default function BillsTab({ goal, alerts }) {
   const { openSheet } = useNav();
+  const w = useWords();
   const { schedule, pace } = goal;
   const bills = schedule.filter((b) => b.kind === 'expense');
   const total = (list) => list.reduce((a, b) => a + b.amount, 0);
