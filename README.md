@@ -117,6 +117,18 @@ docker stack deploy --with-registry-auth -c docker-stack.yml vorendriver
 
 O webhook do Asaas fica em `https://APP_HOST/api/billing/webhook`.
 
+## Google (busca e compartilhamento)
+
+O `npm run build` do front-end roda também o `web/scripts/prerender.mjs`, que deixa o site pronto para o Google:
+
+- `index.html`: o site (`/`) já em HTML, com descrição, imagem de compartilhamento (`web/public/og-image.png`, 1200×630) e dados estruturados (aplicativo, preço e dúvidas). O Google e o WhatsApp leem sem precisar de JavaScript.
+- `app.html`: a página do app, entregue em `/login`, `/cadastro` e `/painel` com `noindex` (fora da busca).
+- `robots.txt` e `sitemap.xml`.
+
+O endereço usado nessas páginas vem de `SITE_URL` na hora do build (padrão `https://driver.voren.tech`). Os textos da busca ficam no começo do `prerender.mjs`.
+
+Para o Google encontrar o site: no [Search Console](https://search.google.com/search-console), adicione a propriedade do domínio `voren.tech`, confirme pelo registro TXT no DNS, envie `https://driver.voren.tech/sitemap.xml` em **Sitemaps** e peça a indexação de `https://driver.voren.tech/` em **Inspeção de URL**.
+
 ## Notificações
 
 O servidor confere a cada minuto quem já chegou no horário escolhido e envia **no máximo 1 notificação por dia** por pessoa (Web Push com chaves VAPID). Se houver mais de um motivo no mesmo dia, a ordem de prioridade é:

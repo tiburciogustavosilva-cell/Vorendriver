@@ -13,6 +13,9 @@ import { registerServiceWorker } from './lib/push.js';
 // Service worker: recebe as notificações push (registrado cedo para já estar pronto)
 registerServiceWorker();
 
+// Site que já veio pronto em HTML (scripts/prerender.mjs): a entrada animada já começou, o React só assume a página
+if (document.getElementById('root').hasAttribute('data-prerendered')) document.documentElement.classList.add('lp-ready');
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary full>

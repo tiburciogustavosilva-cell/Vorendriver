@@ -8,8 +8,8 @@ import { Link } from '../nav/path.jsx';
 import './landing.css';
 
 // Mesmo valor de BILLING_PRICE e BILLING_TRIAL_DAYS no server/.env
-const PRICE = '9,90';
-const TRIAL_DAYS = 7;
+export const PRICE = '9,90';
+export const TRIAL_DAYS = 7;
 
 const STEPS = [
   {
@@ -36,6 +36,26 @@ const DUES = [
   { day: '20', name: 'Cartão', amount: 'R$ 603', perDay: 'R$ 121' },
 ];
 
+// Perguntas que o motorista faz (e digita no Google), respondidas com o que o app faz de verdade
+const SEARCHES = [
+  {
+    title: 'Quanto preciso rodar por dia?',
+    text: 'É a pergunta que o Voren responde todo dia. Ele soma as contas que vencem, o combustível e a manutenção, desconta o que você já tem e divide pelos dias que você vai trabalhar. O resultado é a sua meta diária.',
+  },
+  {
+    title: 'Motorista com dívidas',
+    text: 'Cadastre cada parcela, cartão ou empréstimo com o dia do vencimento. A meta já inclui esses valores, e o app avisa com antecedência quando o ritmo não vai dar para pagar, para você correr atrás antes de atrasar.',
+  },
+  {
+    title: 'Lucro real, não só faturamento',
+    text: 'O Voren desconta combustível, manutenção e a parcela ou o aluguel do carro e mostra quanto sobrou de verdade, por km e por hora rodada.',
+  },
+  {
+    title: 'Controle de gastos sem planilha',
+    text: 'Nada de fórmula. Você lança quanto fez no dia, até falando, e o app monta o resumo do mês, os gráficos e o controle de gastos.',
+  },
+];
+
 const MOODS = [
   { state: 'happy', label: 'Meta batida' },
   { state: 'medium', label: 'Quase lá' },
@@ -43,7 +63,15 @@ const MOODS = [
   { state: 'resting', label: 'Folga' },
 ];
 
-const FAQ = [
+export const FAQ = [
+  [
+    'Como fazer o controle financeiro sendo motorista de aplicativo?',
+    'Anote todo dia quanto faturou e quanto gastou com combustível, e tenha as contas do mês com a data de vencimento. O Voren faz isso em segundos e calcula por você a meta diária e o lucro real.',
+  ],
+  [
+    'O Voren ajuda motorista de aplicativo com dívidas?',
+    'Ajuda a organizar. Você cadastra as parcelas, o cartão e os empréstimos com o dia de pagamento, e a meta do dia passa a incluir esses valores. Assim você sabe quanto precisa rodar para pagar cada um e é avisado antes de faltar dinheiro.',
+  ],
   [
     'Preciso instalar alguma coisa?',
     'Não. O Voren funciona no navegador do celular ou do computador. Se quiser, adicione à tela inicial e ele abre como um aplicativo, com notificações.',
@@ -62,11 +90,12 @@ export default function Landing({ user }) {
 
   // Os blocos aparecem ao rolar (sem animação para quem pediu menos movimento)
   useEffect(() => {
-    const items = root.current.querySelectorAll('[data-reveal]');
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      items.forEach((el) => el.classList.add('is-in'));
-      return undefined;
-    }
+    // Sem JavaScript (ou com menos movimento) tudo aparece direto: só esconde depois daqui
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const items = [...root.current.querySelectorAll('[data-reveal]')];
+    // O que já está na tela não pisca: entra marcado como visível
+    items.forEach((el) => el.getBoundingClientRect().top < window.innerHeight && el.classList.add('is-in'));
+    root.current.classList.add('lp-reveal');
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -77,7 +106,7 @@ export default function Landing({ user }) {
         }),
       { rootMargin: '0px 0px -8% 0px' }
     );
-    items.forEach((el) => io.observe(el));
+    items.filter((el) => !el.classList.contains('is-in')).forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
 
@@ -110,7 +139,7 @@ export default function Landing({ user }) {
           </div>
           <div className="lp-hero-text">
             <p className="lp-kicker lp-in" style={{ '--d': 0 }}>
-              Para motorista de aplicativo e motoboy
+              Controle financeiro para motorista de aplicativo e motoboy
             </p>
             <h1 className="lp-in" style={{ '--d': 1 }}>
               Quanto você precisa fazer <em>hoje</em>?
@@ -207,6 +236,25 @@ export default function Landing({ user }) {
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* ---------- Controle financeiro (o que as pessoas procuram no Google) ---------- */}
+        <section id="controle-financeiro" className="lp-section" aria-labelledby="controle-financeiro-t">
+          <h2 id="controle-financeiro-t" className="lp-h2" data-reveal>
+            Gestão financeira para motorista de aplicativo
+          </h2>
+          <p className="lp-intro" data-reveal>
+            Troque a planilha por um app que faz as contas sozinho. O Voren Driver é o controle financeiro de quem roda na Uber, na 99 e no
+            inDrive, ou faz entregas de moto.
+          </p>
+          <div className="lp-seo-grid">
+            {SEARCHES.map((item) => (
+              <article key={item.title} className="lp-card" data-reveal>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         {/* ---------- Funcionalidades ---------- */}

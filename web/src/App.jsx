@@ -11,7 +11,7 @@ import Landing from './landing/Landing.jsx';
 import { APP_PATH, AUTH_PATHS, isOldAppLink, isStandalone, navigate, rememberNext, takeNext, usePath } from './nav/path.jsx';
 
 const TITLES = {
-  site: 'Voren Driver | Meta do dia, contas e lucro para motorista de app e motoboy',
+  site: 'Controle financeiro para motorista de aplicativo | Voren Driver',
   '/login': 'Entrar | Voren Driver',
   '/cadastro': 'Criar conta | Voren Driver',
   app: 'Voren Driver',

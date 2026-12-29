@@ -7,3 +7,4 @@ Thumbs.db
 !.env.example
 ._*
 dados-supabase.sql
+.prerender/
