@@ -56,8 +56,8 @@ const FAQ = [
   ['Meus dados ficam seguros?', 'Cada pessoa só vê os próprios dados, e a sua senha é guardada criptografada. Ninguém do Voren tem acesso a ela.'],
 ];
 
-/** Página pública do Voren Driver (o site). Quem tem login vai direto para o app. */
-export default function Landing() {
+/** Página pública do Voren Driver (o site, em /). Quem tem login vê o botão do painel no lugar de Entrar. */
+export default function Landing({ user }) {
   const root = useRef(null);
 
   // Os blocos aparecem ao rolar (sem animação para quem pediu menos movimento)
@@ -97,8 +97,8 @@ export default function Landing() {
           <a href="#preco">Preço</a>
           <a href="#duvidas">Dúvidas</a>
         </nav>
-        <Link to="/login" className="lp-btn lp-btn-line sm">
-          Entrar
+        <Link to={user ? '/painel' : '/login'} className="lp-btn lp-btn-line sm">
+          {user ? 'Abrir o painel' : 'Entrar'}
         </Link>
       </header>
 
@@ -120,12 +120,20 @@ export default function Landing() {
               para casa.
             </p>
             <div className="lp-ctas lp-in" style={{ '--d': 3 }}>
-              <Link to="/cadastro" className="lp-btn lp-btn-main">
-                Testar {TRIAL_DAYS} dias grátis
-              </Link>
-              <Link to="/login" className="lp-btn lp-btn-line">
-                Já tenho conta
-              </Link>
+              {user ? (
+                <Link to="/painel" className="lp-btn lp-btn-main">
+                  Abrir o painel
+                </Link>
+              ) : (
+                <>
+                  <Link to="/cadastro" className="lp-btn lp-btn-main">
+                    Testar {TRIAL_DAYS} dias grátis
+                  </Link>
+                  <Link to="/login" className="lp-btn lp-btn-line">
+                    Já tenho conta
+                  </Link>
+                </>
+              )}
             </div>
             <p className="lp-fine lp-in" style={{ '--d': 4 }}>
               Sem cartão para testar. Depois, R$ {PRICE} por mês.

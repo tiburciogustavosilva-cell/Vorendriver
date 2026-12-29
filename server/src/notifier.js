@@ -39,7 +39,7 @@ async function billsMessage(userId, todayIso) {
     kind: 'bills',
     title: '📅 Conta vencendo',
     body: `${parts.join('; ')}. Toque para ver se o seu ritmo cobre.`,
-    url: '/?tela=contas',
+    url: '/painel?tela=contas',
     tag: 'bills',
   };
 }
@@ -59,7 +59,7 @@ async function pickNotification(user, local) {
       kind: 'reminder',
       title: '🛣️ Como foi o dia?',
       body: 'Toque e digite quanto você fez. Leva poucos segundos.',
-      url: '/?lancar=dia',
+      url: '/painel?lancar=dia',
       day: local.iso,
       actions: [{ action: 'nao-rodei', title: 'Não rodei hoje' }], // o service worker marca sem abrir o app
       tag: 'reminder',
@@ -72,7 +72,7 @@ async function pickNotification(user, local) {
         kind: 'goal',
         title: '🎉 Meta de hoje batida!',
         body: 'Toque para ver quanto sobrou e como fica o resto da semana.',
-        url: '/',
+        url: '/painel',
         tag: 'goal',
       };
   }
@@ -92,7 +92,7 @@ async function pickNotification(user, local) {
         kind: 'weekly',
         title: '📊 Seu resumo da semana chegou',
         body: 'Veja o lucro da semana passada, o melhor dia e a comparação com a anterior.',
-        url: '/?tela=resultados&foco=semana',
+        url: '/painel?tela=resultados&foco=semana',
         tag: 'weekly',
       };
   }

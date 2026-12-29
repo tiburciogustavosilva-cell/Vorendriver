@@ -1,10 +1,23 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Páginas fora do app (sem login): / (site), /login e /cadastro.
- * Dentro do app a navegação continua em ?tela=… (nav/router.jsx), sempre no caminho /.
+ * / é o site (para todos), /login e /cadastro a entrada e /painel o app.
+ * Dentro do app a navegação continua em ?tela=… (nav/router.jsx), sempre em /painel.
  */
 export const AUTH_PATHS = ['/login', '/cadastro'];
+export const APP_PATH = '/painel';
+
+/** Link antigo do app em / (notificação já recebida, favorito, atalho do app instalado). */
+export const isOldAppLink = (search) => /[?&](tela|parte|item|foco|lancar|tab|view)=/.test(search);
+
+// Abriu /painel sem login: guarda o endereço para voltar a ele depois de entrar
+const NEXT_KEY = 'voren:depois-do-login';
+export const rememberNext = (url) => sessionStorage.setItem(NEXT_KEY, url);
+export function takeNext() {
+  const url = sessionStorage.getItem(NEXT_KEY);
+  sessionStorage.removeItem(NEXT_KEY);
+  return url?.startsWith(APP_PATH) ? url : APP_PATH;
+}
 
 const EVENT = 'voren:path';
 const subscribe = (cb) => {

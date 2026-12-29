@@ -105,7 +105,7 @@ router.post(
     const delivered = await sendToUser(req.userId, {
       title: '🔔 Avisos ligados!',
       body: 'É assim que vão chegar os lembretes e os avisos de contas. Toque para abrir o app.',
-      url: '/?tab=uber',
+      url: '/painel',
       tag: 'test',
     });
     if (!delivered) throw new HttpError(400, 'Nenhum aparelho inscrito recebeu o teste. Ative os avisos neste aparelho.');

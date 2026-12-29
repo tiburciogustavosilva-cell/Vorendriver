@@ -24,7 +24,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const url = new URL(event.notification.data?.url || '/painel', self.location.origin).href;
   event.waitUntil(
     (async () => {
       const skip = event.action === 'nao-rodei' && event.notification.data?.day;
@@ -32,11 +32,22 @@ self.addEventListener('notificationclick', (event) => {
       const done = skip && (await fetch(`/api/uber/skips/${skip}`, { method: 'PUT', credentials: 'include' }).then((r) => r.ok, () => false));
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (done) return all.forEach((c) => c.postMessage({ type: 'reload' }));
-      const client = all.find((c) => new URL(c.url).origin === self.location.origin);
-      if (client) {
-        await client.focus();
-        client.postMessage({ type: 'navigate', url });
+      const mine = all.filter((c) => new URL(c.url).origin === self.location.origin);
+      // Painel já aberto: ele mesmo troca de tela, sem recarregar
+      const app = mine.find((c) => new URL(c.url).pathname.startsWith('/painel'));
+      if (app) {
+        await app.focus();
+        app.postMessage({ type: 'navigate', url });
         return;
+      }
+      // Só o site ou o login aberto: leva essa aba para o painel
+      if (mine[0]) {
+        try {
+          const moved = await mine[0].navigate(url);
+          if (moved) return void (await moved.focus());
+        } catch {
+          /* aba que este service worker não controla: abre outra */
+        }
       }
       await self.clients.openWindow(url);
     })()
