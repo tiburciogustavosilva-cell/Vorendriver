@@ -38,6 +38,7 @@ Sistema simples para controlar seus gastos:
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. No mesmo passo a pessoa escolhe o combustível (gasolina, etanol ou elétrico), que muda em Mais > Meu carro e manutenção. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
 - **Carro ou moto elétrica**: com o combustível “Elétrico”, o app fala de recarga no lugar de combustível, e o simulador compara carregar em casa ou no eletroposto. A recarga tem categoria e referência por dia próprias: depois da troca, a meta ignora o que foi gasto com a outra energia.
 - **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
+- **Site e entrada**: sem login, `/` mostra a página institucional (funcionalidades, preço e dúvidas), e `/login` e `/cadastro` são a entrada. Com login, `/` abre direto o app. O app instalado na tela inicial pula o site e abre no login. O preço mostrado no site fica em `web/src/landing/Landing.jsx` (troque junto com `BILLING_PRICE`).
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 - **Assinatura** (veja [Pagamentos](#pagamentos-asaas)): 7 dias grátis e depois R$ 9,90 por mês no Pix ou no cartão, pelo Asaas.
 

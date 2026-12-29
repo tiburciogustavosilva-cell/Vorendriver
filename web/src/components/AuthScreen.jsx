@@ -3,10 +3,11 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import Icon from '../nav/Icon.jsx';
 import { Field } from '../ui/Field.jsx';
 import WelcomeLayout from './WelcomeLayout.jsx';
+import { isStandalone, Link, navigate } from '../nav/path.jsx';
 
-export default function AuthScreen() {
+/** /login e /cadastro: trocar entre os dois muda o endereço, sem criar passo no histórico. */
+export default function AuthScreen({ signup = false }) {
   const { login, register, error: startupError } = useAuth();
-  const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -14,9 +15,10 @@ export default function AuthScreen() {
   const [msg, setMsg] = useState(startupError || '');
 
   const toggle = () => {
-    setSignup((s) => !s);
+    navigate(signup ? '/login' : '/cadastro', { replace: true });
     setMsg('');
   };
+  const logo = <img className="auth-logo" src="/logo.svg" alt="Voren Driver" />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,7 +38,13 @@ export default function AuthScreen() {
   return (
     <WelcomeLayout mascot="/mascote-grande.webp">
       <h1>
-        <img className="auth-logo" src="/logo.svg" alt="Voren Driver" />
+        {isStandalone() ? (
+          logo
+        ) : (
+          <Link to="/" className="auth-home" title="Conhecer o Voren Driver">
+            {logo}
+          </Link>
+        )}
       </h1>
       <p className="auth-lead">{signup ? 'Crie sua conta e saiba quanto precisa fazer por dia.' : 'Entre para ver a sua meta de hoje.'}</p>
       <form className="stack" onSubmit={submit}>

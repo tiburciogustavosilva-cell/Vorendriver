@@ -623,6 +623,7 @@ details[open] > summary .icon { transform: rotate(180deg); }
 .welcome-panel { position: relative; display: flex; justify-content: center; margin-top: -24px; padding: 28px 20px calc(24px + var(--safe-b)); border-radius: 26px 26px 0 0; background: var(--surface); }
 .welcome-content { width: 100%; max-width: 420px; }
 .auth-logo { display: block; width: 232px; height: auto; }
+.auth-home { display: inline-block; border-radius: var(--r); }
 .auth-title { margin-top: 24px; font-size: 26px; font-weight: 660; letter-spacing: -.03em; }
 .auth-lead { margin: 12px 0 20px; color: var(--ink-2); }
 .auth-title + .auth-lead { margin-top: 6px; }

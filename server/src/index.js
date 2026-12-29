@@ -51,7 +51,10 @@ registerEntryRoutes(app, '/api');
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 // No Docker, o front-end compilado fica em server/public. Com npm run dev a pasta não existe e quem serve é o Vite
-app.use(express.static(join(import.meta.dirname, '../public')));
+const publicDir = join(import.meta.dirname, '../public');
+app.use(express.static(publicDir));
+// Páginas do front-end além de / (o React decide o que mostrar). Outros caminhos continuam 404.
+app.get(['/login', '/cadastro'], (_req, res, next) => res.sendFile(join(publicDir, 'index.html'), (err) => err && next()));
 
 // Tratamento de erros: sempre responde { error: mensagem }
 // eslint-disable-next-line no-unused-vars

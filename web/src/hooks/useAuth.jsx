@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { auth } from '../api/client.js';
 import { wordsFor } from '../lib/words.js';
+import { navigate } from '../nav/path.jsx';
 
 const AuthContext = createContext(null);
 
@@ -18,7 +19,10 @@ export function AuthProvider({ children }) {
         setUser(null);
       });
     // Se a API responder 401 em qualquer chamada, volta para a tela de login
-    const onExpired = () => setUser(null);
+    const onExpired = () => {
+      setUser(null);
+      navigate('/login', { replace: true });
+    };
     window.addEventListener('auth:expired', onExpired);
     return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
@@ -36,6 +40,7 @@ export function AuthProvider({ children }) {
       await auth.logout();
     } finally {
       setUser(null);
+      navigate('/login', { replace: true });
     }
   }, []);
 
