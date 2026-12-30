@@ -229,3 +229,35 @@ create table if not exists subscriptions (
   synced_at             timestamptz,
   updated_at            timestamptz not null default now()
 );
+
+-- -------------------------------------------------------------
+--  Área dos administradores (/admin)
+-- -------------------------------------------------------------
+-- Último acesso ao app (atualizado ao abrir o app, no máximo a cada 5 minutos)
+alter table users add column if not exists last_seen_at timestamptz;
+
+-- Administradores: login separado do app. Não há cadastro pela tela, só por SQL
+-- (veja server/scripts/criar-admin.sql). A senha fica em bcrypt, como a dos usuários.
+create table if not exists admins (
+  id            uuid primary key default gen_random_uuid(),
+  email         text not null unique check (email = lower(email)),
+  name          text,
+  password_hash text not null,
+  active        boolean not null default true,  -- false: perde o acesso na hora
+  created_at    timestamptz not null default now(),
+  last_login_at timestamptz
+);
+
+-- O que cada administrador fez (liberar dias, trocar senha, excluir conta...)
+create table if not exists admin_log (
+  id          bigserial primary key,
+  admin_id    uuid references admins (id) on delete set null,
+  admin_email text not null,
+  action      text not null,
+  user_id     uuid,
+  user_email  text,
+  details     jsonb,
+  created_at  timestamptz not null default now()
+);
+create index if not exists admin_log_created_idx on admin_log (created_at desc);
+create index if not exists admin_log_user_idx on admin_log (user_id);

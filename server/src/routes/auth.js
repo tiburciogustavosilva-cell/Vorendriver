@@ -14,7 +14,7 @@ router.post(
     const { email, password } = parse(schemas.credentials, req.body);
     const hash = await bcrypt.hash(password, 10);
     const { rows } = await query(
-      `insert into users (email, password_hash, trial_ends_at) values ($1, $2, now() + make_interval(days => $3))
+      `insert into users (email, password_hash, trial_ends_at, last_seen_at) values ($1, $2, now() + make_interval(days => $3), now())
        on conflict (email) do nothing
        returning id, email, profession, electric, tutorial_seen`,
       [email, hash, TRIAL_DAYS]
@@ -35,6 +35,7 @@ router.post(
     const ok = user && (await bcrypt.compare(password, user.password_hash));
     if (!ok) throw new HttpError(401, 'E-mail ou senha incorretos.');
     setSessionCookie(res, user);
+    query('update users set last_seen_at = now() where id = $1', [user.id]).catch(() => {});
     res.json({ user: { id: user.id, email: user.email, profession: user.profession, electric: user.electric, tutorial_seen: user.tutorial_seen } });
   })
 );
@@ -49,8 +50,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const session = readSession(req);
     if (!session) return res.json({ user: null });
-    // Confere se o usuário ainda existe
-    const { rows } = await query('select id, email, profession, electric, tutorial_seen from users where id = $1', [session.id]);
+    // Confere se o usuário ainda existe e anota o último acesso (para a área dos administradores)
+    const { rows } = await query(
+      `with seen as (
+         update users set last_seen_at = now()
+          where id = $1 and (last_seen_at is null or last_seen_at < now() - interval '5 minutes')
+       )
+       select id, email, profession, electric, tutorial_seen from users where id = $1`,
+      [session.id]
+    );
     if (!rows.length) {
       clearSessionCookie(res);
       return res.json({ user: null });

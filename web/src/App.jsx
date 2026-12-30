@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { useAuth } from './hooks/useAuth.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import ProfessionScreen from './components/ProfessionScreen.jsx';
@@ -9,6 +9,10 @@ import { BillingProvider, useBilling } from './hooks/useBilling.jsx';
 import Paywall from './components/Subscription.jsx';
 import Landing from './landing/Landing.jsx';
 import { APP_PATH, AUTH_PATHS, isOldAppLink, isStandalone, navigate, rememberNext, takeNext, usePath } from './nav/path.jsx';
+
+// Área dos administradores: arquivo à parte, só baixado por quem abre /admin
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
+const ADMIN_PATH = '/admin';
 
 const TITLES = {
   site: 'Controle financeiro para motorista de aplicativo | Voren Driver',
@@ -21,10 +25,21 @@ const TITLES = {
  * /         site (com ou sem login)
  * /login    entrar, /cadastro criar conta (com login: vai para o painel)
  * /painel   o app (sem login: vai para /login e volta depois de entrar)
+ * /admin    área dos administradores (login próprio, separado do app)
  */
 export default function App() {
-  const { user } = useAuth();
   const path = usePath();
+  if (path === ADMIN_PATH)
+    return (
+      <Suspense fallback={null}>
+        <AdminApp />
+      </Suspense>
+    );
+  return <UserApp path={path} />;
+}
+
+function UserApp({ path }) {
+  const { user } = useAuth();
   const onAuthPage = AUTH_PATHS.includes(path);
   const page = path === APP_PATH ? 'app' : onAuthPage ? path : 'site';
 

@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { pool } from './db.js';
 import { requireAuth } from './auth.js';
 import authRoutes from './routes/auth.js';
+import adminRoutes from './routes/admin.js';
 import uberRoutes from './routes/uber.js';
 import settingsRoutes from './routes/settings.js';
 import reservesRoutes from './routes/reserves.js';
@@ -32,6 +33,8 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+// Área dos administradores: login próprio (cookie voren_admin), não usa o login dos usuários
+app.use('/api/admin', adminRoutes);
 // Webhook do Asaas: sem login, autenticado pelo token do cabeçalho
 app.post('/api/billing/webhook', billingWebhook);
 
@@ -53,9 +56,9 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontra
 // No Docker, o front-end compilado fica em server/public. Com npm run dev a pasta não existe e quem serve é o Vite
 const publicDir = join(import.meta.dirname, '../public');
 app.use(express.static(publicDir));
-// Entrada e painel: a página vazia do app (app.html, gerada no build), fora da busca do Google.
+// Entrada, painel e área dos administradores: a página vazia do app (app.html, gerada no build), fora da busca do Google.
 // / é o site já pronto em HTML (index.html). Outros caminhos continuam 404.
-app.get(['/login', '/cadastro', '/painel'], (_req, res, next) => {
+app.get(['/login', '/cadastro', '/painel', '/admin'], (_req, res, next) => {
   res.set('X-Robots-Tag', 'noindex');
   res.sendFile(join(publicDir, 'app.html'), (err) => err && res.sendFile(join(publicDir, 'index.html'), (err2) => err2 && next()));
 });

@@ -38,7 +38,7 @@ Sistema simples para controlar seus gastos:
 - **Profissão**: motorista de aplicativo ou motoboy. É o primeiro passo depois do cadastro e também aparece para quem já tinha conta e não escolheu. Dá para mudar em Mais > Conta. No mesmo passo a pessoa escolhe o combustível (gasolina, etanol ou elétrico), que muda em Mais > Meu carro e manutenção. Para o motoboy, o carrinho vira uma moto e os textos falam de entregas.
 - **Carro ou moto elétrica**: com o combustível “Elétrico”, o app fala de recarga no lugar de combustível, e o simulador compara carregar em casa ou no eletroposto. A recarga tem categoria e referência por dia próprias: depois da troca, a meta ignora o que foi gasto com a outra energia.
 - **Tutorial**: abre no primeiro acesso e pode ser revisto pelo menu lateral ou em Mais. Num banco que já existe, rode `npm run db:migrate` antes de atualizar a API.
-- **Endereços**: `/` é o site (funcionalidades, preço e dúvidas), para todos. `/login` e `/cadastro` são a entrada, e `/painel` é o app. Sem login, `/painel` leva ao login e volta para a mesma tela depois de entrar. Com login, `/login` leva ao painel. Links antigos do app em `/` (`/?tela=...`) e o app instalado na tela inicial vão direto para `/painel`. O preço mostrado no site fica em `web/src/landing/Landing.jsx` (troque junto com `BILLING_PRICE`).
+- **Endereços**: `/` é o site (funcionalidades, preço e dúvidas), para todos. `/login` e `/cadastro` são a entrada, e `/painel` é o app. `/admin` é a área dos administradores. Sem login, `/painel` leva ao login e volta para a mesma tela depois de entrar. Com login, `/login` leva ao painel. Links antigos do app em `/` (`/?tela=...`) e o app instalado na tela inicial vão direto para `/painel`. O preço mostrado no site fica em `web/src/landing/Landing.jsx` (troque junto com `BILLING_PRICE`).
 - Login por e-mail e senha. Cada usuário só vê os próprios dados.
 - **Assinatura** (veja [Pagamentos](#pagamentos-asaas)): 7 dias grátis e depois R$ 9,90 por mês no Pix ou no cartão, pelo Asaas.
 
@@ -128,6 +128,16 @@ O `npm run build` do front-end roda também o `web/scripts/prerender.mjs`, que d
 O endereço usado nessas páginas vem de `SITE_URL` na hora do build (padrão `https://driver.voren.tech`). Os textos da busca ficam no começo do `prerender.mjs`.
 
 Para o Google encontrar o site: no [Search Console](https://search.google.com/search-console), adicione a propriedade do domínio `voren.tech`, confirme pelo registro TXT no DNS, envie `https://driver.voren.tech/sitemap.xml` em **Sitemaps** e peça a indexação de `https://driver.voren.tech/` em **Inspeção de URL**.
+
+## Área dos administradores (/admin)
+
+`/admin` tem login próprio, separado do login dos motoristas: outro cookie (12 horas), outra tabela (`admins`) e nenhum cadastro pela tela. Mostra:
+
+- **Visão geral**: usuários (total, novos hoje, na semana e em 30 dias), receita por mês das assinaturas, contas em teste grátis (e quantas terminam em 3 dias), usuários ativos, cadastros por dia, situação das contas, assinaturas no Asaas (Pix ou cartão), perfil (motorista, motoboy, elétrico) e uso do app.
+- **Usuários**: busca por e-mail, filtros por situação e profissão, ordem e planilha para o Excel. A ficha de cada conta mostra o acesso, a assinatura, os totais de uso (não os lançamentos de cada pessoa) e as ações: dar dias grátis, encerrar o teste, reler a assinatura no Asaas, gerar senha provisória e excluir a conta (cancela a assinatura no Asaas antes).
+- **Registro**: tudo o que cada administrador fez nas contas (`admin_log`).
+
+Para criar um administrador (ou trocar a senha dele), edite e rode `server/scripts/criar-admin.sql` no pgAdmin. Senha errada 5 vezes seguidas bloqueia aquele e-mail por 15 minutos. Para tirar o acesso: `update admins set active = false where email = '...'` (vale na hora).
 
 ## Notificações
 
